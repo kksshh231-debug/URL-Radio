@@ -593,6 +593,7 @@ private fun ContentPane(
                 onClosePodcast()
             },
             onOpenRadio = onOpenRadio,
+            onOpenSettings = onOpenSettings,
         )
     } else {
         PodcastLibraryScreen(

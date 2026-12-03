@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -73,7 +72,7 @@ import com.jamal2367.urlradio.podcast.PodcastEpisode
 import com.jamal2367.urlradio.podcast.PodcastProgressRules
 import com.jamal2367.urlradio.ui.AppHeader
 import com.jamal2367.urlradio.ui.AppHeaderSpec
-import com.jamal2367.urlradio.ui.ModeSwitch
+import com.jamal2367.urlradio.ui.HeaderCircleButton
 import com.jamal2367.urlradio.ui.dialogs.ConfirmDialog
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -422,6 +421,7 @@ fun PodcastDetailScreen(
     onRefresh: () -> Unit,
     onRemove: () -> Unit,
     onOpenRadio: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     var pendingRemove by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -433,32 +433,36 @@ fun PodcastDetailScreen(
     ) {
         item(key = "header") {
             Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_chevron_left_24dp),
-                            contentDescription = stringResource(R.string.podcast_back),
-                        )
-                    }
-                    ModeSwitch(
-                        podcastsSelected = true,
-                        onSelectRadio = onOpenRadio,
-                        onSelectPodcasts = {},
+                // The same header the library and the station list draw: the switch on the
+                // left and the settings button at the far end, at the same place on all three
+                // screens. What belongs to this feed alone - back to the subscriptions, and
+                // the refresh / unsubscribe menu - sits in the row under it, so opening a feed
+                // never moves the switch or leaves the header under the status bar.
+                AppHeader(
+                    podcastsSelected = true,
+                    onSelectRadio = onOpenRadio,
+                    onSelectPodcasts = {},
+                    onOpenSettings = onOpenSettings,
+                ) {
+                    HeaderCircleButton(
+                        icon = R.drawable.ic_chevron_left_24dp,
+                        contentDescription = stringResource(R.string.podcast_back),
+                        onClick = onBack,
                     )
-                    Spacer(modifier = Modifier.weight(1f))
                     Box {
                         if (refreshing) {
-                            Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.size(AppHeaderSpec.ControlHeight),
+                            ) {
                                 ContainedLoadingIndicator()
                             }
                         } else {
-                            IconButton(onClick = { menuOpen = true }) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_more_vert_24dp),
-                                    contentDescription = stringResource(R.string.podcast_menu),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                            HeaderCircleButton(
+                                icon = R.drawable.ic_more_vert_24dp,
+                                contentDescription = stringResource(R.string.podcast_menu),
+                                onClick = { menuOpen = true },
+                            )
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
