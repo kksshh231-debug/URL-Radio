@@ -205,4 +205,47 @@
         <item quantity="one">%1$d not playable</item>
         <item quantity="other">%1$d not playable</item>
     </plurals>
+
+    <!-- Podcasts -->
+    <string name="tab_radio">Radio</string>
+    <string name="tab_podcasts">Podcasts</string>
+    <string name="podcast_add_feed">Add Feed</string>
+    <string name="podcast_refresh_all">Refresh All</string>
+    <string name="podcast_refresh">Refresh</string>
+    <string name="podcast_remove">Unsubscribe</string>
+    <string name="podcast_remove_confirm">Unsubscribe</string>
+    <string name="podcast_remove_message">Unsubscribe from “%1$s”? Its episodes and listening positions are removed. The next subscription to this feed starts fresh.</string>
+    <string name="podcast_menu">Podcast options</string>
+    <string name="podcast_back">Back to subscriptions</string>
+    <string name="podcast_empty_title">No podcasts yet</string>
+    <string name="podcast_empty_message">Paste a podcast RSS address and its episodes show up here - tap one to listen, and it carries on where you stopped.</string>
+    <string name="podcast_no_episodes">This feed has no episodes yet.</string>
+    <string name="podcast_episode_count">%1$d episodes</string>
+    <string name="podcast_episode_completed">Played</string>
+    <string name="podcast_episode_remaining">%1$s left</string>
+    <string name="podcast_play">Play episode</string>
+    <string name="podcast_pause">Pause episode</string>
+    <string name="podcast_play_newest">Play the newest episode</string>
+    <string name="podcast_duration_unknown">unknown length</string>
+    <string name="podcast_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="podcast_duration_hours">%1$d h</string>
+    <string name="podcast_duration_minutes">%1$d min</string>
+    <string name="podcast_duration_seconds">%1$d s</string>
+    <string name="podcast_seconds_short">%1$d s</string>
+    <string name="podcast_skip_forward">Skip %1$d seconds forward</string>
+    <string name="podcast_skip_backward">Skip %1$d seconds back</string>
+    <string name="player_sheet_h2_podcast">Podcast</string>
+    <string name="player_sheet_h2_episode">Episode</string>
+    <string name="player_podcast_length">Length %1$s</string>
+    <string name="dialog_podcast_add_title">Add Podcast</string>
+    <string name="dialog_podcast_add_message">Paste the address of the podcast’s RSS feed. The app reads its title, cover and episodes from it.</string>
+    <string name="dialog_podcast_add_hint">Feed address</string>
+    <string name="dialog_podcast_add_button">Subscribe</string>
+    <string name="dialog_podcast_error_invalid_address">This is not a feed address. It has to start with http:// or https://.</string>
+    <string name="dialog_podcast_error_unreachable">The feed could not be reached.</string>
+    <string name="dialog_podcast_error_not_a_feed">This address is not a podcast feed.</string>
+    <string name="dialog_podcast_error_already_subscribed">This feed is already subscribed.</string>
+    <string name="snackbar_podcast_added">Subscribed: %1$s</string>
+    <string name="snackbar_podcast_removed">Unsubscribed: %1$s</string>
+    <string name="snackbar_podcast_refresh_failed">Could not read %1$s</string>
 </resources>

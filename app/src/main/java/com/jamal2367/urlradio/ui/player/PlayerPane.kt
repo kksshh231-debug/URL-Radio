@@ -20,6 +20,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,11 +45,16 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -73,11 +80,13 @@ import com.jamal2367.urlradio.core.Station
 import com.jamal2367.urlradio.helpers.DateTimeHelper
 import com.jamal2367.urlradio.playback.PlaybackUiState
 import com.jamal2367.urlradio.playback.sanitizedMetadata
+import com.jamal2367.urlradio.ui.podcasts.PodcastNowPlaying
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun PlayerPane(
     station: Station,
+    podcast: PodcastNowPlaying? = null,
     playback: PlaybackUiState,
     expanded: Boolean,
     metadataIndex: Int,
@@ -94,8 +103,20 @@ fun PlayerPane(
     onStartRecording: () -> Unit,
     onStartRecordingWithTimer: () -> Unit,
     onStopRecording: () -> Unit,
+    onSeekTo: (Long) -> Unit = {},
+    onSkipSeconds: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    // A podcast episode replaces what a station shows: its own title, the podcast it belongs
+    // to, and its cover - while everything around it (the buttons, the sleep timer, the way
+    // the panel expands) stays exactly as it is for a station.
+    val shownTitle: String = podcast?.title ?: station.name
+    val shownSubtitle: String = when {
+        podcast != null -> podcast.podcastTitle
+        playback.isPlaying -> playback.currentMetadata.ifEmpty { station.name }
+        else -> station.name
+    }
+    val shownImage: String = podcast?.imageUrl ?: station.smallImage
     // Stations that send no track title fall back to their own name rather than to a blank line.
     val shownMetadata = playback.metadataHistory.getOrNull(metadataIndex)
         ?.sanitizedMetadata().orEmpty().ifEmpty { station.name }
@@ -146,7 +167,12 @@ fun PlayerPane(
                     )
                     .padding(horizontal = 8.dp, vertical = 8.dp),
             ) {
-                StationArtwork(station = station, modifier = Modifier.size(56.dp))
+                CoverArtwork(
+                    imageData = shownImage,
+                    color = station.imageColor,
+                    description = shownTitle,
+                    modifier = Modifier.size(56.dp),
+                )
 
                 Column(
                     modifier = Modifier
@@ -154,7 +180,7 @@ fun PlayerPane(
                         .padding(horizontal = 12.dp)
                 ) {
                     Text(
-                        text = station.name,
+                        text = shownTitle,
                         style = MaterialTheme.typography.titleMediumEmphasized,
                         maxLines = 1,
                         // The old view enabled marquee only while playing; keep that.
@@ -162,8 +188,7 @@ fun PlayerPane(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = if (playback.isPlaying) playback.currentMetadata.ifEmpty { station.name }
-                        else station.name,
+                        text = shownSubtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -205,6 +230,36 @@ fun PlayerPane(
                 }
             }
 
+            // How far into the episode the listener is, at the bottom edge of the closed
+            // player: three pixels, so the panel keeps its height and the list its room.
+            // Tapping it opens the player, where the slider and the skip buttons are.
+            if (podcast != null && playback.durationMs > 0L) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .combinedClickable(
+                            interactionSource = null,
+                            indication = null,
+                            onClick = onToggleExpanded,
+                        )
+                        .padding(horizontal = 12.dp, vertical = 2.dp)
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(
+                                (playback.positionMs.toFloat() / playback.durationMs.toFloat())
+                                    .coerceIn(0f, 1f)
+                            )
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(accentColor),
+                    )
+                }
+            }
+
             // ---- expanded controls ----
             // Styled after the settings screen's SettingsGroup/SettingsRow: a rounded card a
             // shade lighter than the player's own surface, each entry a circular icon badge
@@ -212,103 +267,247 @@ fun PlayerPane(
             // the player looking like a different, older piece of the app.
             AnimatedVisibility(visible = expanded) {
                 Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
-                    PlayerInfoGroup {
-                        PlayerInfoRow(
-                            icon = R.drawable.ic_network_check_24dp,
-                            label = stringResource(R.string.player_sheet_h2_stream_url),
-                            value = station.getStreamUri(),
-                            onClick = { onCopy(station.getStreamUri()) },
-                            marqueeValue = true,
-                            trailing = {
-                                IconButton(onClick = onShare) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_share_24dp),
-                                        contentDescription = null,
-                                    )
-                                }
-                            },
+                    if (podcast != null) {
+                        PodcastSeekGroup(
+                            positionMs = playback.positionMs,
+                            durationMs = playback.durationMs,
+                            onSeekTo = onSeekTo,
+                            onSkipSeconds = onSkipSeconds,
                         )
-
-                        PlayerInfoRow(
-                            icon = R.drawable.ic_music_note_24dp,
-                            label = stringResource(R.string.player_sheet_h2_station_metadata),
-                            value = shownMetadata,
-                            onClick = { onCopy(shownMetadata) },
-                            onLongClick = onCopyFullHistory,
-                            trailing = {
-                                Row {
-                                    IconButton(onClick = onPreviousMetadata) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_chevron_left_24dp),
-                                            contentDescription = stringResource(R.string.descr_expanded_player_metadata_previous_button),
-                                        )
-                                    }
-                                    IconButton(onClick = onNextMetadata) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_chevron_right_24dp),
-                                            contentDescription = stringResource(R.string.descr_expanded_player_metadata_next_button),
-                                        )
-                                    }
-                                    IconButton(onClick = { onCopy(shownMetadata) }) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_copy_content_24dp),
-                                            contentDescription = stringResource(R.string.descr_expanded_player_metadata_copy_button),
-                                        )
-                                    }
-                                }
-                            },
-                        )
-
-                        // Codec/bitrate on the left, sleep timer opposite it on the right --
-                        // a plain control strip rather than another icon-badged row, since
-                        // neither half is a single labeled value.
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            // No end padding: the sleep timer's own IconButtons already carry
-                            // a 48dp touch target, so the row's own inset was just extra
-                            // space pushing them further from the edge than that.
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
-                        ) {
-                            val bitrateText = bitrateLabel(station)
-                            Text(
-                                text = bitrateText,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        PlayerInfoGroup {
+                            PlayerInfoRow(
+                                icon = R.drawable.ic_podcast_24dp,
+                                label = stringResource(R.string.player_sheet_h2_podcast),
+                                value = podcast.podcastTitle,
+                                onClick = { onCopy(podcast.podcastTitle) },
+                                marqueeValue = true,
+                            )
+                            PlayerInfoRow(
+                                icon = R.drawable.ic_music_note_24dp,
+                                label = stringResource(R.string.player_sheet_h2_episode),
+                                value = podcast.title,
+                                onClick = { onCopy(podcast.title) },
+                                marqueeValue = true,
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .combinedClickable(
-                                        interactionSource = null,
-                                        indication = null,
-                                        onClick = { onCopy(bitrateText) },
-                                    )
-                                    .padding(vertical = 8.dp),
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+                            ) {
+                                Text(
+                                    text = if (playback.durationMs > 0L) {
+                                        stringResource(
+                                            R.string.player_podcast_length,
+                                            DateTimeHelper.convertToHoursMinutesSeconds(playback.durationMs),
+                                        )
+                                    } else {
+                                        ""
+                                    },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(vertical = 8.dp),
+                                )
+                                SleepTimerControls(
+                                    isPlaying = playback.isPlaying,
+                                    remainingMillis = playback.sleepTimerRemaining,
+                                    onStart = onStartSleepTimer,
+                                    onCancel = onCancelSleepTimer,
+                                )
+                            }
+                        }
+                    } else {
+                        PlayerInfoGroup {
+                            PlayerInfoRow(
+                                icon = R.drawable.ic_network_check_24dp,
+                                label = stringResource(R.string.player_sheet_h2_stream_url),
+                                value = station.getStreamUri(),
+                                onClick = { onCopy(station.getStreamUri()) },
+                                marqueeValue = true,
+                                trailing = {
+                                    IconButton(onClick = onShare) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_share_24dp),
+                                            contentDescription = null,
+                                        )
+                                    }
+                                },
                             )
 
-                            // Recording sits directly left of the sleep timer.
-                            RecordingControls(
-                                isPlaying = playback.isPlaying,
-                                isRecording = playback.isRecording,
-                                elapsedMillis = playback.recordingElapsed,
-                                remainingMillis = playback.recordingRemaining,
-                                onStart = onStartRecording,
-                                onStartWithTimer = onStartRecordingWithTimer,
-                                onStop = onStopRecording,
+                            PlayerInfoRow(
+                                icon = R.drawable.ic_music_note_24dp,
+                                label = stringResource(R.string.player_sheet_h2_station_metadata),
+                                value = shownMetadata,
+                                onClick = { onCopy(shownMetadata) },
+                                onLongClick = onCopyFullHistory,
+                                trailing = {
+                                    Row {
+                                        IconButton(onClick = onPreviousMetadata) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_chevron_left_24dp),
+                                                contentDescription = stringResource(R.string.descr_expanded_player_metadata_previous_button),
+                                            )
+                                        }
+                                        IconButton(onClick = onNextMetadata) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_chevron_right_24dp),
+                                                contentDescription = stringResource(R.string.descr_expanded_player_metadata_next_button),
+                                            )
+                                        }
+                                        IconButton(onClick = { onCopy(shownMetadata) }) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_copy_content_24dp),
+                                                contentDescription = stringResource(R.string.descr_expanded_player_metadata_copy_button),
+                                            )
+                                        }
+                                    }
+                                },
                             )
 
-                            SleepTimerControls(
-                                isPlaying = playback.isPlaying,
-                                remainingMillis = playback.sleepTimerRemaining,
-                                onStart = onStartSleepTimer,
-                                onCancel = onCancelSleepTimer,
-                            )
+                            // Codec/bitrate on the left, sleep timer opposite it on the right --
+                            // a plain control strip rather than another icon-badged row, since
+                            // neither half is a single labeled value.
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                // No end padding: the sleep timer's own IconButtons already carry
+                                // a 48dp touch target, so the row's own inset was just extra
+                                // space pushing them further from the edge than that.
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+                            ) {
+                                val bitrateText = bitrateLabel(station)
+                                Text(
+                                    text = bitrateText,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .combinedClickable(
+                                            interactionSource = null,
+                                            indication = null,
+                                            onClick = { onCopy(bitrateText) },
+                                        )
+                                        .padding(vertical = 8.dp),
+                                )
+
+                                // Recording sits directly left of the sleep timer.
+                                RecordingControls(
+                                    isPlaying = playback.isPlaying,
+                                    isRecording = playback.isRecording,
+                                    elapsedMillis = playback.recordingElapsed,
+                                    remainingMillis = playback.recordingRemaining,
+                                    onStart = onStartRecording,
+                                    onStartWithTimer = onStartRecordingWithTimer,
+                                    onStop = onStopRecording,
+                                )
+
+                                SleepTimerControls(
+                                    isPlaying = playback.isPlaying,
+                                    remainingMillis = playback.sleepTimerRemaining,
+                                    onStart = onStartSleepTimer,
+                                    onCancel = onCancelSleepTimer,
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/*
+ * The episode's own controls: a slider over its length, and the two jumps a listener wants
+ * while walking or driving. The slider is local while a finger is on it - dragging one that
+ * follows the player's own position would jump back under the finger on every poll tick.
+ */
+@Composable
+private fun PodcastSeekGroup(
+    positionMs: Long,
+    durationMs: Long,
+    onSeekTo: (Long) -> Unit,
+    onSkipSeconds: (Int) -> Unit,
+) {
+    val duration: Long = durationMs.coerceAtLeast(1L)
+    var dragging by remember { mutableStateOf(false) }
+    var dragValue by remember { mutableFloatStateOf(0f) }
+    val value: Float = if (dragging) dragValue else positionMs.coerceIn(0L, duration).toFloat()
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SkipButton(seconds = 15, forward = false, onClick = { onSkipSeconds(-15) })
+                Slider(
+                    value = value,
+                    onValueChange = {
+                        dragging = true
+                        dragValue = it
+                    },
+                    onValueChangeFinished = {
+                        dragging = false
+                        onSeekTo(dragValue.toLong())
+                    },
+                    valueRange = 0f..duration.toFloat(),
+                    modifier = Modifier.weight(1f),
+                )
+                SkipButton(seconds = 30, forward = true, onClick = { onSkipSeconds(30) })
+            }
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
+            ) {
+                Text(
+                    text = DateTimeHelper.convertToHoursMinutesSeconds(if (dragging) dragValue.toLong() else positionMs),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = DateTimeHelper.convertToHoursMinutesSeconds(durationMs),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/* "15초" with a chevron - says what it does without a drawn glyph. */
+@Composable
+private fun SkipButton(seconds: Int, forward: Boolean, onClick: () -> Unit) {
+    val description: String = stringResource(
+        if (forward) R.string.podcast_skip_forward else R.string.podcast_skip_backward,
+        seconds,
+    )
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .semantics { contentDescription = description },
+    ) {
+        Icon(
+            painter = painterResource(
+                if (forward) R.drawable.ic_chevron_right_24dp else R.drawable.ic_chevron_left_24dp
+            ),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = stringResource(R.string.podcast_seconds_short, seconds),
+            style = MaterialTheme.typography.labelSmall,
+        )
     }
 }
 
@@ -541,29 +740,34 @@ private fun EqualizerIcon(color: Color, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun StationArtwork(station: Station, modifier: Modifier = Modifier) {
-    // Same default station image the list uses for stations without their own artwork.
+private fun CoverArtwork(
+    imageData: String,
+    color: Int,
+    description: String,
+    modifier: Modifier = Modifier,
+) {
+    // Same default station image the list uses for stations without their own artwork - and
+    // for a podcast whose cover has not downloaded yet.
     val placeholder = painterResource(R.drawable.ic_default_station_image_72dp)
     val context = LocalContext.current
-    // The player recomposes on every metadata and sleep-timer tick, so the request is built
-    // once per station rather than once per pass.
-    val request = remember(station.smallImage, station.modificationDate) {
+    // The player recomposes on every position and sleep-timer tick, so the request is built
+    // once per picture rather than once per pass.
+    val request = remember(imageData) {
         ImageRequest.Builder(context)
-            .data(station.smallImage.ifEmpty { null })
-            .memoryCacheKey("${station.smallImage}:${station.modificationDate.time}")
+            .data(imageData.ifEmpty { null })
             .build()
     }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .background(
-                if (station.imageColor != -1) Color(station.imageColor)
+                if (color != -1) Color(color)
                 else MaterialTheme.colorScheme.surfaceVariant
             ),
     ) {
         AsyncImage(
             model = request,
-            contentDescription = "${stringResource(R.string.descr_player_station_image)}: ${station.name}",
+            contentDescription = stringResource(R.string.descr_player_station_image),
             contentScale = ContentScale.Crop,
             placeholder = placeholder,
             error = placeholder,

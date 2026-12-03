@@ -35,6 +35,12 @@ android {
         compose = true
     }
 
+    // The feed parser and the listening-position rules are plain Kotlin, so they are checked
+    // by JVM unit tests (app/src/test) rather than on a device.
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     // Leaves out the dependency metadata block that AGP otherwise adds to the signing block.
     // It is encrypted with a key only Google holds, so nobody else can check what it contains;
     // F-Droid and IzzyOnDroid flag it (see issue #96).
@@ -92,4 +98,7 @@ dependencies {
     implementation(libs.coil.compose)
     // lets Coil load station logos straight from the web - used for the search results
     implementation(libs.coil.network.okhttp)
+
+    // Tests
+    testImplementation(libs.junit)
 }

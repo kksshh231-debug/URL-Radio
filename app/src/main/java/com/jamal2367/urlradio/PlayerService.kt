@@ -31,6 +31,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -63,11 +64,13 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.jamal2367.urlradio.core.Collection
 import com.jamal2367.urlradio.core.Station
+import androidx.core.net.toUri
 import com.jamal2367.urlradio.helpers.AudioHelper
 import com.jamal2367.urlradio.helpers.CollectionChanges
 import com.jamal2367.urlradio.helpers.CollectionHelper
 import com.jamal2367.urlradio.helpers.FileHelper
 import com.jamal2367.urlradio.helpers.PreferencesHelper
+import com.jamal2367.urlradio.podcast.PodcastProgressRepository
 import com.jamal2367.urlradio.recording.StreamRecorder
 import com.jamal2367.urlradio.widget.requestTileUpdate
 import com.jamal2367.urlradio.widget.RadioTileState
@@ -76,9 +79,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Dispatchers.Main
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 
@@ -121,6 +127,8 @@ class PlayerService : MediaLibraryService() {
     private var recordingEndsAt: Long = 0L
     private val recordingTimerHandler = Handler(Looper.getMainLooper())
     private val recordingTimerRunnable = Runnable { stopRecording() }
+    // writes where a podcast episode was left, every few seconds while it plays
+    private var podcastProgressJob: Job? = null
 
 
     /* Overrides onCreate from Service */
@@ -153,6 +161,8 @@ class PlayerService : MediaLibraryService() {
 
     /* Overrides onDestroy from Service */
     override fun onDestroy() {
+        // where a podcast episode was left, before the player goes away
+        savePodcastPosition()
         // stop listening for changes in shared preferences
         PreferencesHelper.unregisterPreferenceChangeListener(sharedPreferenceChangeListener)
         // stop listening for collection changes
@@ -200,26 +210,44 @@ class PlayerService : MediaLibraryService() {
 
     /* Shows the current station, state and title in the home screen widget and the quick settings tile */
     private fun updateWidgets() {
-        val mediaId: String = player.currentMediaItem?.mediaId ?: PreferencesHelper.loadLastPlayedStationUuid()
-        val station: Station? = collection.stations.firstOrNull { it.uuid == mediaId }
-            ?: collection.stations.takeIf { it.isNotEmpty() }?.let { CollectionHelper.getStation(collection, mediaId) }
+        val item: MediaItem? = player.currentMediaItem
+        val mediaId: String = item?.mediaId ?: PreferencesHelper.loadLastPlayedStationUuid()
+        val podcast: Boolean = isPodcastMediaId(mediaId)
+        // A podcast episode is not in the collection; the widget and the tile show its podcast
+        // and episode rather than falling back to the first station, which is what looking it
+        // up in the collection would have done.
+        val station: Station? = if (podcast) podcastAsWidgetStation(item) else
+            collection.stations.firstOrNull { it.uuid == mediaId }
+                ?: collection.stations.takeIf { it.isNotEmpty() }?.let { CollectionHelper.getStation(collection, mediaId) }
         // "On" from the moment playback is asked for, buffering included - the same the play
         // button in the app shows. Waiting for actual sound left widget and tile lagging behind.
         val isActive: Boolean = player.playWhenReady &&
             player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
-        RadioWidget.update(this, station, isActive, metadataHistory.lastOrNull().orEmpty())
+        val title: String = if (podcast) item?.mediaMetadata?.title?.toString().orEmpty()
+        else metadataHistory.lastOrNull().orEmpty()
+        RadioWidget.update(this, station, isActive, title)
         RadioTileState.update(
             isActive,
-            station?.let { CollectionHelper.nameWithoutTags(it.name) },
-            metadataHistory.lastOrNull().orEmpty()
+            if (podcast) item?.mediaMetadata?.artist?.toString().orEmpty()
+            else station?.let { CollectionHelper.nameWithoutTags(it.name) }.orEmpty(),
+            title
         )
         requestTileUpdate(this)
+    }
+
+
+    /* The collection has no entry for a podcast episode - the widget shows what the item says. */
+    private fun podcastAsWidgetStation(item: MediaItem?): Station {
+        val podcastTitle: String = item?.mediaMetadata?.artist?.toString().orEmpty()
+            .ifEmpty { getString(R.string.tab_podcasts) }
+        return Station(name = podcastTitle)
     }
 
 
     /* Overrides onTaskRemoved from Service */
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (!player.playWhenReady) {
+            savePodcastPosition()
             stopSelf()
         }
     }
@@ -262,6 +290,10 @@ class PlayerService : MediaLibraryService() {
             }
 
             override fun getDuration(): Long {
+                // A radio stream is live - hiding its duration is what keeps a meaningless
+                // progress bar out of the notification. A podcast episode does have a length,
+                // and the same bar is how the notification seeks in it.
+                if (isPodcastMediaId(currentMediaItem?.mediaId.orEmpty())) return super.getDuration()
                 return C.TIME_UNSET // this will hide progress bar for HLS stations in the notification
             }
 
@@ -305,8 +337,9 @@ class PlayerService : MediaLibraryService() {
 
             override fun play() {
                 // A live stream that was paused would otherwise resume out of a stale buffer,
-                // so playback returns to the start of the live window first.
-                if (!isPlaying) seekTo(0)
+                // so playback returns to the start of the live window first. A podcast episode
+                // resumes where it was - back to the start would be an episode lost.
+                if (!isPodcastMediaId(currentMediaItem?.mediaId.orEmpty()) && !isPlaying) seekTo(0)
                 super.play()
             }
         }
@@ -419,6 +452,101 @@ class PlayerService : MediaLibraryService() {
         recorder.stop()
         broadcastRecordingState()
     }
+
+
+    /* ---- podcasts ---- */
+
+    /* True for the media id of a podcast episode; a station's id is its uuid. */
+    private fun isPodcastMediaId(mediaId: String): Boolean =
+        mediaId.startsWith(Keys.PODCAST_MEDIA_ID_PREFIX)
+
+
+    /* The stored id of the episode an item plays, empty for a station. */
+    private fun podcastEpisodeId(item: MediaItem?): String =
+        if (item != null && isPodcastMediaId(item.mediaId)) {
+            item.mediaId.removePrefix(Keys.PODCAST_MEDIA_ID_PREFIX)
+        } else {
+            String()
+        }
+
+
+    /* A podcast episode as a media item - what the player, the notification and the widget read */
+    private fun buildPodcastMediaItem(args: Bundle): MediaItem {
+        val episodeTitle: String = args.getString(Keys.EXTRA_PODCAST_EPISODE_TITLE).orEmpty()
+        val podcastTitle: String = args.getString(Keys.EXTRA_PODCAST_TITLE).orEmpty()
+        val audioUrl: String = args.getString(Keys.EXTRA_PODCAST_AUDIO_URL).orEmpty()
+        val imageUrl: String = args.getString(Keys.EXTRA_PODCAST_IMAGE_URL).orEmpty()
+        val metadata: MediaMetadata = MediaMetadata.Builder()
+            .setTitle(episodeTitle.ifEmpty { podcastTitle })
+            .setArtist(podcastTitle)
+            .setIsBrowsable(false)
+            .setIsPlayable(true)
+            .apply { if (imageUrl.isNotEmpty()) setArtworkUri(imageUrl.toUri()) }
+            .build()
+        return MediaItem.Builder()
+            .setMediaId(Keys.PODCAST_MEDIA_ID_PREFIX + args.getString(Keys.EXTRA_PODCAST_EPISODE_ID).orEmpty())
+            .setUri(audioUrl.toUri())
+            .setMediaMetadata(metadata)
+            .setRequestMetadata(
+                MediaItem.RequestMetadata.Builder().setMediaUri(audioUrl.toUri()).build()
+            )
+            .build()
+    }
+
+
+    /*
+     * Starts an episode where it was left off. The position is handed to setMediaItem rather
+     * than seeked afterwards: the item is not prepared yet at this point, and ExoPlayer keeps
+     * a seek made before prepare as the position to start at.
+     */
+    private fun playPodcast(args: Bundle) {
+        val episodeId: String = args.getString(Keys.EXTRA_PODCAST_EPISODE_ID).orEmpty()
+        val audioUrl: String = args.getString(Keys.EXTRA_PODCAST_AUDIO_URL).orEmpty()
+        if (episodeId.isEmpty() || audioUrl.isEmpty()) return
+        // the episode that was playing keeps its position before its item is replaced
+        savePodcastPosition()
+        stopRecording()
+        val startPosition: Long = args.getLong(Keys.EXTRA_PODCAST_START_POSITION, 0L).coerceAtLeast(0L)
+        player.setMediaItem(buildPodcastMediaItem(args), startPosition)
+        player.prepare()
+        player.play()
+        startPodcastProgressSaving()
+    }
+
+
+    /*
+     * Stores where the current episode is. Called whenever playback pauses, ends, the item is
+     * replaced or the service goes away - and every few seconds while it plays, so a process
+     * killed by the system loses seconds rather than an evening. A radio station has no
+     * position to keep, so this does nothing for one.
+     */
+    private fun savePodcastPosition(completed: Boolean = false) {
+        if (!this::player.isInitialized) return
+        val item: MediaItem = player.currentMediaItem ?: return
+        val episodeId: String = podcastEpisodeId(item)
+        if (episodeId.isEmpty()) return
+        val position: Long = player.currentPosition.coerceAtLeast(0L)
+        val duration: Long = player.duration.let { if (it > 0L) it else 0L }
+        PodcastProgressRepository.record(this, episodeId, position, duration, completed)
+    }
+
+
+    /* One job for the life of the service - it only ever writes while an episode plays. */
+    private fun startPodcastProgressSaving() {
+        if (podcastProgressJob?.isActive == true) return
+        podcastProgressJob = serviceScope.launch {
+            while (isActive) {
+                delay(PODCAST_PROGRESS_SAVE_INTERVAL_MS)
+                if (player.isPlaying && isPodcastMediaId(player.currentMediaItem?.mediaId.orEmpty())) {
+                    savePodcastPosition()
+                }
+            }
+        }
+    }
+
+
+    /* How often a playing episode's position is written */
+    private val PODCAST_PROGRESS_SAVE_INTERVAL_MS: Long = 5_000L
 
 
     /* The recording state as handed to controllers */
@@ -643,6 +771,7 @@ class PlayerService : MediaLibraryService() {
             builder.add(SessionCommand(Keys.CMD_REQUEST_METADATA_HISTORY, Bundle.EMPTY))
             builder.add(SessionCommand(Keys.CMD_METADATA_UPDATED, Bundle.EMPTY))
             builder.add(SessionCommand(Keys.CMD_PLAY_STREAM, Bundle.EMPTY))
+            builder.add(SessionCommand(Keys.CMD_PLAY_PODCAST, Bundle.EMPTY))
             builder.add(SessionCommand(Keys.CMD_START_RECORDING, Bundle.EMPTY))
             builder.add(SessionCommand(Keys.CMD_STOP_RECORDING, Bundle.EMPTY))
             builder.add(SessionCommand(Keys.CMD_REQUEST_RECORDING_STATE, Bundle.EMPTY))
@@ -744,6 +873,10 @@ class PlayerService : MediaLibraryService() {
                     player.play()
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
+                Keys.CMD_PLAY_PODCAST -> {
+                    playPodcast(args)
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
                 Keys.CMD_REQUEST_SLEEP_TIMER_REMAINING -> {
                     val resultBundle = Bundle()
                     resultBundle.putLong(Keys.EXTRA_SLEEP_TIMER_REMAINING, sleepTimerTimeRemaining)
@@ -825,8 +958,12 @@ class PlayerService : MediaLibraryService() {
             super.onIsPlayingChanged(isPlaying)
             // store state of playback
             val currentMediaId: String = player.currentMediaItem?.mediaId ?: String()
+            val podcast: Boolean = isPodcastMediaId(currentMediaId)
             PreferencesHelper.saveIsPlaying(isPlaying)
-            PreferencesHelper.saveCurrentStationId(currentMediaId)
+            // "the station played last" is what the widget, the quick settings tile and a
+            // reboot resume from - a podcast episode is not in the collection, so it must not
+            // take that place (looking it up would fall back to the first station).
+            if (!podcast) PreferencesHelper.saveCurrentStationId(currentMediaId)
             // after saving: the quick settings tile reads the saved state
             updateWidgets()
             // reset restart counter
@@ -836,7 +973,7 @@ class PlayerService : MediaLibraryService() {
             collection = CollectionHelper.savePlaybackState(
                 this@PlayerService,
                 collection,
-                currentMediaId,
+                if (podcast) String() else currentMediaId,
                 isPlaying
             )
             //updatePlayerState(station, playbackState)
@@ -883,6 +1020,8 @@ class PlayerService : MediaLibraryService() {
                 // paused by the user, the system or the end of the stream: the recording ends
                 // here. A mere rebuffer does not change playWhenReady and keeps it running.
                 stopRecording()
+                // where a podcast episode was paused is where it resumes from
+                savePodcastPosition()
                 when (reason) {
                     Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM -> {
                         // playback reached end: stop / end playback
@@ -906,6 +1045,8 @@ class PlayerService : MediaLibraryService() {
             // stopped (also by the sleep timer), failed or ended
             if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
                 stopRecording()
+                // reaching the end finishes the episode; stopping early keeps the position
+                savePodcastPosition(completed = playbackState == Player.STATE_ENDED)
             }
         }
 
@@ -913,6 +1054,30 @@ class PlayerService : MediaLibraryService() {
             super.onMediaItemTransition(mediaItem, reason)
             // a recording belongs to one station
             stopRecording()
+            if (isPodcastMediaId(mediaItem?.mediaId.orEmpty())) startPodcastProgressSaving()
+        }
+
+        /*
+         * The player moved from one item to another without pausing first - the next button
+         * in the notification, a skip at the end of an episode. The old item's position is
+         * only in this callback, so an episode left that way is written from here.
+         */
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int,
+        ) {
+            super.onPositionDiscontinuity(oldPosition, newPosition, reason)
+            val oldItem: MediaItem? = oldPosition.mediaItem
+            val episodeId: String = podcastEpisodeId(oldItem)
+            if (episodeId.isEmpty()) return
+            if (oldItem?.mediaId == newPosition.mediaItem?.mediaId) return
+            PodcastProgressRepository.record(
+                this@PlayerService,
+                episodeId,
+                oldPosition.positionMs.coerceAtLeast(0L),
+                0L,
+            )
         }
 
         override fun onPlayerError(error: PlaybackException) {

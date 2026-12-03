@@ -48,6 +48,17 @@ object Keys {
     const val EXTRA_RECORDING_SAVED_FILE: String = "RECORDING_SAVED_FILE"
     const val EXTRA_RECORDING_FAILED: String = "RECORDING_FAILED"
 
+    // podcast playback: the player holds an episode as a media item whose id carries this
+    // prefix, which is what tells the whole app (service, widget, UI) that it is not a station
+    const val PODCAST_MEDIA_ID_PREFIX: String = "podcast:"
+    const val EXTRA_PODCAST_EPISODE_ID: String = "PODCAST_EPISODE_ID"
+    const val EXTRA_PODCAST_AUDIO_URL: String = "PODCAST_AUDIO_URL"
+    const val EXTRA_PODCAST_EPISODE_TITLE: String = "PODCAST_EPISODE_TITLE"
+    const val EXTRA_PODCAST_TITLE: String = "PODCAST_TITLE"
+    const val EXTRA_PODCAST_IMAGE_URL: String = "PODCAST_IMAGE_URL"
+    // where to start - the saved position, or 0 for the beginning
+    const val EXTRA_PODCAST_START_POSITION: String = "PODCAST_START_POSITION"
+
     // keys
     const val KEY_STREAM_URI: String = "STREAM_URI"
 
@@ -55,6 +66,7 @@ object Keys {
     const val CMD_START_SLEEP_TIMER: String = "START_SLEEP_TIMER"
     const val CMD_CANCEL_SLEEP_TIMER: String = "CANCEL_SLEEP_TIMER"
     const val CMD_PLAY_STREAM: String = "PLAY_STREAM"
+    const val CMD_PLAY_PODCAST: String = "PLAY_PODCAST"
     const val CMD_REQUEST_SLEEP_TIMER_REMAINING: String = "REQUEST_SLEEP_TIMER_REMAINING"
     const val CMD_REQUEST_METADATA_HISTORY: String = "REQUEST_METADATA_HISTORY"
 

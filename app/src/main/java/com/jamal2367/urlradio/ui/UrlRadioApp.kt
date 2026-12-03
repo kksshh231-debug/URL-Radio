@@ -88,18 +88,26 @@ import kotlinx.coroutines.delay
 import com.jamal2367.urlradio.R
 import com.jamal2367.urlradio.core.Folder
 import com.jamal2367.urlradio.core.Station
+import com.jamal2367.urlradio.podcast.EpisodeProgress
+import com.jamal2367.urlradio.podcast.Podcast
+import com.jamal2367.urlradio.podcast.PodcastEpisode
+import com.jamal2367.urlradio.podcast.PodcastLibrary
 import com.jamal2367.urlradio.playback.PlaybackUiState
 import com.jamal2367.urlradio.recording.RecordingFormat
 import com.jamal2367.urlradio.ui.dialogs.FolderDeleteDialog
 import com.jamal2367.urlradio.ui.dialogs.FolderManagerDialog
 import com.jamal2367.urlradio.ui.player.PlayerPane
+import com.jamal2367.urlradio.ui.podcasts.FeedError
+import com.jamal2367.urlradio.ui.podcasts.PodcastDetailScreen
+import com.jamal2367.urlradio.ui.podcasts.PodcastLibraryScreen
+import com.jamal2367.urlradio.ui.podcasts.PodcastNowPlaying
 import com.jamal2367.urlradio.ui.settings.SettingsCallbacks
 import com.jamal2367.urlradio.ui.settings.SettingsScreen
 import com.jamal2367.urlradio.ui.stations.StationListScreen
 import kotlin.time.Duration.Companion.milliseconds
 
 /** Which top-level surface is showing. */
-enum class AppScreen { Stations, Settings }
+enum class AppScreen { Stations, Podcasts, Settings }
 
 /** The station list shows every station, only the favourites, or one folder. */
 private const val LIST_FILTER_ALL: String = ""
@@ -133,6 +141,12 @@ data class AppState(
     val recordingFormat: RecordingFormat,
     val recordingBitrate: Int,
     val stationSearchEnabled: Boolean,
+    val podcastLibrary: PodcastLibrary,
+    val podcastProgress: Map<String, EpisodeProgress>,
+    val refreshingPodcasts: Set<String>,
+    /** The podcast and episode the player holds, for the player UI; null while a station plays. */
+    val currentPodcast: Podcast?,
+    val currentEpisode: PodcastEpisode?,
 )
 
 data class AppActions(
@@ -164,6 +178,21 @@ data class AppActions(
     val onStartRecording: (Long) -> Unit,
     val onStopRecording: () -> Unit,
     val settings: SettingsCallbacks,
+    val podcasts: PodcastActions,
+)
+
+/** Everything the podcast screens and the player need from the hosting activity. */
+data class PodcastActions(
+    /** Answers null once the feed is subscribed, otherwise why it is not. */
+    val onAddFeed: suspend (String) -> FeedError?,
+    val onRefresh: (String) -> Unit,
+    val onRefreshAll: () -> Unit,
+    val onRemove: (String) -> Unit,
+    val onToggleEpisode: (Podcast, PodcastEpisode) -> Unit,
+    /** Pauses or resumes what the player holds - the episode the player UI is showing. */
+    val onTogglePlayback: () -> Unit,
+    val onSeekTo: (Long) -> Unit,
+    val onSkipSeconds: (Int) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
@@ -185,6 +214,8 @@ fun UrlRadioApp(
     var listFilter by rememberSaveable { mutableStateOf(LIST_FILTER_ALL) }
     // The search in the station list - held here for the same reason as selectedTab.
     var stationQuery by rememberSaveable { mutableStateOf("") }
+    // Which podcast is open, by uuid; empty means the list of subscriptions.
+    var podcastUuid by rememberSaveable { mutableStateOf("") }
     var playerExpanded by remember { mutableStateOf(false) }
     // Bumped by every interaction with the expanded player so the idle timer below restarts
     // rather than closing the panel while the user is still working in it.
@@ -199,11 +230,12 @@ fun UrlRadioApp(
     val effectiveMetadataIndex = if (metadataIndex in 0 until historySize) metadataIndex
     else historySize - 1
 
-    // Back first collapses the expanded player, then leaves settings, matching the old
-    // onBackPressed behavior of minimizing the sheet before the activity handled back.
-    BackHandler(enabled = playerExpanded || screen == AppScreen.Settings) {
+    // Back first collapses the expanded player, then leaves a podcast, then settings, matching
+    // the old onBackPressed behavior of minimizing the sheet before the activity handled back.
+    BackHandler(enabled = playerExpanded || screen != AppScreen.Stations || podcastUuid.isNotEmpty()) {
         when {
             playerExpanded -> playerExpanded = false
+            screen == AppScreen.Podcasts && podcastUuid.isNotEmpty() -> podcastUuid = ""
             else -> screen = AppScreen.Stations
         }
     }
@@ -212,6 +244,24 @@ fun UrlRadioApp(
         if (!playerExpanded) return@LaunchedEffect
         delay(5_000.milliseconds)
         playerExpanded = false
+    }
+
+    // What the player shows while a podcast episode plays. Null while a station is loaded, and
+    // null as well once the episode has left the library (unsubscribed) - the player then falls
+    // back to its station view rather than showing a title nothing can open any more.
+    val podcastNowPlaying: PodcastNowPlaying? = remember(state.currentPodcast, state.currentEpisode) {
+        val podcast = state.currentPodcast
+        val episode = state.currentEpisode
+        if (podcast != null && episode != null) {
+            PodcastNowPlaying(
+                episodeId = episode.id,
+                title = episode.displayTitle(),
+                podcastTitle = podcast.title,
+                imageUrl = episode.displayImage(podcast.imageUrl),
+            )
+        } else {
+            null
+        }
     }
 
     Scaffold(
@@ -261,7 +311,9 @@ fun UrlRadioApp(
             // The second column only earns its 400dp when there is something to put in it.
             // With an empty collection there is no station to play, so the column is dropped
             // and the station pane - onboarding, at that point - gets the whole window.
-            val showSidePane = !state.showOnboarding
+            // Also shown while a podcast plays: someone can have no station at all and still be
+            // in the middle of an episode, and the panel is the only way to pause it.
+            val showSidePane = !state.showOnboarding || podcastNowPlaying != null
 
             Row(
                 modifier = Modifier
@@ -269,15 +321,21 @@ fun UrlRadioApp(
                     .padding(bottom = padding.calculateBottomPadding())
             ) {
                 Box(modifier = Modifier.weight(1f)) {
-                    StationsPane(
+                    ContentPane(
                         state = state,
                         actions = actions,
+                        screen = screen,
                         contentPadding = padding,
                         filter = listFilter,
                         onFilterChange = { listFilter = it },
                         query = stationQuery,
                         onQueryChange = { stationQuery = it },
+                        podcastUuid = podcastUuid,
+                        onOpenPodcast = { podcastUuid = it },
+                        onClosePodcast = { podcastUuid = "" },
                         onOpenSettings = { screen = AppScreen.Settings },
+                        onOpenPodcasts = { screen = AppScreen.Podcasts },
+                        onOpenRadio = { screen = AppScreen.Stations },
                         onDeleteRequest = { pendingDelete = it },
                     )
                 }
@@ -291,12 +349,13 @@ fun UrlRadioApp(
                         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                             PlayerPane(
                                 station = state.currentStation,
+                                podcast = podcastNowPlaying,
                                 playback = state.playback,
                                 expanded = true,
                                 metadataIndex = effectiveMetadataIndex,
                                 onToggleExpanded = {},
                                 onSetExpanded = {},
-                                onTogglePlayback = { actions.onTogglePlayback(state.currentStation) },
+                                onTogglePlayback = { actions.podcasts.onTogglePlayback() },
                                 onPreviousMetadata = {
                                     metadataIndex = previousIndex(effectiveMetadataIndex, historySize)
                                 },
@@ -311,6 +370,8 @@ fun UrlRadioApp(
                                 onStartRecording = { actions.onStartRecording(0L) },
                                 onStartRecordingWithTimer = { showRecordingTimerPicker = true },
                                 onStopRecording = actions.onStopRecording,
+                                onSeekTo = actions.podcasts.onSeekTo,
+                                onSkipSeconds = actions.podcasts.onSkipSeconds,
                                 modifier = Modifier.padding(top = padding.calculateTopPadding()),
                             )
                         }
@@ -340,22 +401,28 @@ fun UrlRadioApp(
                         .fillMaxSize()
                         .padding(bottom = 58.dp)
                 ) {
-                    StationsPane(
+                    ContentPane(
                         state = state,
                         actions = actions,
+                        screen = screen,
                         contentPadding = padding,
                         filter = listFilter,
                         onFilterChange = { listFilter = it },
                         query = stationQuery,
                         onQueryChange = { stationQuery = it },
+                        podcastUuid = podcastUuid,
+                        onOpenPodcast = { podcastUuid = it },
+                        onClosePodcast = { podcastUuid = "" },
                         onOpenSettings = { screen = AppScreen.Settings },
+                        onOpenPodcasts = { screen = AppScreen.Podcasts },
+                        onOpenRadio = { screen = AppScreen.Stations },
                         onDeleteRequest = { pendingDelete = it },
                     )
                 }
                 // The player is hidden entirely while onboarding is showing, which is
                 // what the old bottom sheet did through STATE_HIDDEN.
                 AnimatedVisibility(
-                    visible = !state.showOnboarding,
+                    visible = !state.showOnboarding || podcastNowPlaying != null,
                     // Grows out of the bottom edge. The default for a Box-hosted
                     // AnimatedVisibility expands from the top-start corner instead.
                     enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
@@ -375,6 +442,7 @@ fun UrlRadioApp(
                     ) {
                         PlayerPane(
                             station = state.currentStation,
+                            podcast = podcastNowPlaying,
                             playback = state.playback,
                             expanded = playerExpanded,
                             metadataIndex = effectiveMetadataIndex,
@@ -387,7 +455,8 @@ fun UrlRadioApp(
                                 playerActivity++
                             },
                             onTogglePlayback = {
-                                actions.onTogglePlayback(state.currentStation)
+                                if (podcastNowPlaying != null) actions.podcasts.onTogglePlayback()
+                                else actions.onTogglePlayback(state.currentStation)
                                 playerActivity++
                             },
                             onPreviousMetadata = {
@@ -409,9 +478,11 @@ fun UrlRadioApp(
                             onShare = { actions.onShare(state.currentStation) },
                             onStartSleepTimer = { showSleepTimerPicker = true },
                             onCancelSleepTimer = actions.onCancelSleepTimer,
-                                onStartRecording = { actions.onStartRecording(0L) },
-                                onStartRecordingWithTimer = { showRecordingTimerPicker = true },
-                                onStopRecording = actions.onStopRecording,
+                            onStartRecording = { actions.onStartRecording(0L) },
+                            onStartRecordingWithTimer = { showRecordingTimerPicker = true },
+                            onStopRecording = actions.onStopRecording,
+                            onSeekTo = actions.podcasts.onSeekTo,
+                            onSkipSeconds = actions.podcasts.onSkipSeconds,
                         )
                     }
                 }
@@ -454,6 +525,92 @@ fun UrlRadioApp(
     dialogs()
 }
 
+/*
+ * The list side of the window: the stations, or - once the podcast side is chosen - the
+ * subscriptions and the episodes of one feed. Both layouts host this, so the two screens
+ * behave the same in landscape as in portrait.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ContentPane(
+    state: AppState,
+    actions: AppActions,
+    screen: AppScreen,
+    contentPadding: PaddingValues,
+    filter: String,
+    onFilterChange: (String) -> Unit,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    podcastUuid: String,
+    onOpenPodcast: (String) -> Unit,
+    onClosePodcast: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenPodcasts: () -> Unit,
+    onOpenRadio: () -> Unit,
+    onDeleteRequest: (Station) -> Unit,
+) {
+    if (screen != AppScreen.Podcasts) {
+        StationsPane(
+            state = state,
+            actions = actions,
+            contentPadding = contentPadding,
+            filter = filter,
+            onFilterChange = onFilterChange,
+            query = query,
+            onQueryChange = onQueryChange,
+            onOpenSettings = onOpenSettings,
+            onOpenPodcasts = onOpenPodcasts,
+            onDeleteRequest = onDeleteRequest,
+        )
+        return
+    }
+
+    // Same margins as the station list, so both screens line up.
+    val listPadding = PaddingValues(
+        start = 12.dp,
+        end = 12.dp,
+        top = contentPadding.calculateTopPadding() + 8.dp,
+        bottom = 30.dp,
+    )
+    val podcast: Podcast? = state.podcastLibrary.podcast(podcastUuid)
+    val playingEpisodeId: String = state.currentEpisode?.id ?: ""
+    if (podcast != null) {
+        PodcastDetailScreen(
+            podcast = podcast,
+            progress = state.podcastProgress,
+            refreshing = podcast.uuid in state.refreshingPodcasts,
+            playingEpisodeId = playingEpisodeId,
+            isPlaying = state.playback.isPlaying,
+            contentPadding = listPadding,
+            onBack = onClosePodcast,
+            onToggleEpisode = { episode -> actions.podcasts.onToggleEpisode(podcast, episode) },
+            onRefresh = { actions.podcasts.onRefresh(podcast.uuid) },
+            onRemove = {
+                actions.podcasts.onRemove(podcast.uuid)
+                onClosePodcast()
+            },
+            onOpenRadio = onOpenRadio,
+        )
+    } else {
+        PodcastLibraryScreen(
+            podcasts = state.podcastLibrary.podcasts,
+            progress = state.podcastProgress,
+            refreshing = state.refreshingPodcasts,
+            playingEpisodeId = playingEpisodeId,
+            isPlaying = state.playback.isPlaying,
+            contentPadding = listPadding,
+            onOpenPodcast = { opened -> onOpenPodcast(opened.uuid) },
+            onToggleEpisode = actions.podcasts.onToggleEpisode,
+            onRefresh = { refreshed -> actions.podcasts.onRefresh(refreshed.uuid) },
+            onRefreshAll = actions.podcasts.onRefreshAll,
+            onRemove = { removed -> actions.podcasts.onRemove(removed.uuid) },
+            onSubmitFeed = actions.podcasts.onAddFeed,
+            onOpenRadio = onOpenRadio,
+            onOpenSettings = onOpenSettings,
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StationsPane(
@@ -465,6 +622,7 @@ private fun StationsPane(
     query: String,
     onQueryChange: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenPodcasts: () -> Unit,
     onDeleteRequest: (Station) -> Unit,
 ) {
     val selectedFolder: Folder? = state.folders.firstOrNull { it.uuid == filter }
@@ -504,6 +662,15 @@ private fun StationsPane(
     // adding the first station is the whole point of that screen.
     val topBar: @Composable (Modifier) -> Unit = { rowModifier ->
         Column(modifier = rowModifier) {
+            // Radio / podcasts. Scrolls away with the rest of the header like everything else
+            // here, so a long station list gets the room back.
+            ModeSwitch(
+                podcastsSelected = false,
+                onSelectRadio = {},
+                onSelectPodcasts = onOpenPodcasts,
+                accentColor = accentColor,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
             StationsTopBar(
                 folders = state.folders,
                 filter = filter,

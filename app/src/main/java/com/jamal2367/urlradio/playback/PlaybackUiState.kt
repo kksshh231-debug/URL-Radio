@@ -26,6 +26,13 @@ data class PlaybackUiState(
     val isPlaying: Boolean = false,
     /** True while playback has been requested but has not started yet. */
     val isBuffering: Boolean = false,
+    /**
+     * How far playback is into the current item, and how long that item is. Only a podcast
+     * episode has a length the player can be asked about - a radio stream is live, and the
+     * service hides its duration on purpose, so both stay 0 there.
+     */
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
     /** Newest last. Empty until the service has reported any metadata. */
     val metadataHistory: List<String> = emptyList(),
     /** Milliseconds left on the sleep timer, 0 when no timer is running. */

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pause: two bars, for the episode that is playing. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M7.5,5.5h3.2v13h-3.2zM13.3,5.5h3.2v13h-3.2z"
+        android:fillColor="#FF000000" />
+</vector>

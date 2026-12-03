@@ -172,4 +172,47 @@
     <plurals name="stations_skipped_invalid">
         <item quantity="other">%1$d개는 재생 불가</item>
     </plurals>
+
+    <!-- 팟캐스트 -->
+    <string name="tab_radio">라디오</string>
+    <string name="tab_podcasts">팟캐스트</string>
+    <string name="podcast_add_feed">피드 추가</string>
+    <string name="podcast_refresh_all">모두 새로고침</string>
+    <string name="podcast_refresh">새로고침</string>
+    <string name="podcast_remove">구독 취소</string>
+    <string name="podcast_remove_confirm">구독 취소</string>
+    <string name="podcast_remove_message">‘%1$s’ 구독을 취소할까요? 에피소드와 들은 위치가 함께 지워집니다.</string>
+    <string name="podcast_menu">팟캐스트 메뉴</string>
+    <string name="podcast_back">구독 목록으로</string>
+    <string name="podcast_empty_title">구독한 팟캐스트가 없습니다</string>
+    <string name="podcast_empty_message">팟캐스트 RSS 주소를 넣으면 에피소드가 여기에 나타납니다. 하나를 누르면 재생되고, 멈춘 곳에서 이어집니다.</string>
+    <string name="podcast_no_episodes">이 피드에는 아직 에피소드가 없습니다.</string>
+    <string name="podcast_episode_count">에피소드 %1$d개</string>
+    <string name="podcast_episode_completed">들었음</string>
+    <string name="podcast_episode_remaining">%1$s 남음</string>
+    <string name="podcast_play">에피소드 재생</string>
+    <string name="podcast_pause">에피소드 일시정지</string>
+    <string name="podcast_play_newest">최신 에피소드 재생</string>
+    <string name="podcast_duration_unknown">길이 미상</string>
+    <string name="podcast_duration_hours_minutes">%1$d시간 %2$d분</string>
+    <string name="podcast_duration_hours">%1$d시간</string>
+    <string name="podcast_duration_minutes">%1$d분</string>
+    <string name="podcast_duration_seconds">%1$d초</string>
+    <string name="podcast_seconds_short">%1$d초</string>
+    <string name="podcast_skip_forward">%1$d초 앞으로</string>
+    <string name="podcast_skip_backward">%1$d초 뒤로</string>
+    <string name="player_sheet_h2_podcast">팟캐스트</string>
+    <string name="player_sheet_h2_episode">에피소드</string>
+    <string name="player_podcast_length">길이 %1$s</string>
+    <string name="dialog_podcast_add_title">팟캐스트 추가</string>
+    <string name="dialog_podcast_add_message">팟캐스트 RSS 피드 주소를 넣어 주세요. 제목·커버·에피소드 목록을 주소에서 읽어 옵니다.</string>
+    <string name="dialog_podcast_add_hint">피드 주소</string>
+    <string name="dialog_podcast_add_button">구독</string>
+    <string name="dialog_podcast_error_invalid_address">피드 주소가 아닙니다. http:// 또는 https://로 시작해야 합니다.</string>
+    <string name="dialog_podcast_error_unreachable">피드에 연결하지 못했습니다.</string>
+    <string name="dialog_podcast_error_not_a_feed">이 주소는 팟캐스트 피드가 아닙니다.</string>
+    <string name="dialog_podcast_error_already_subscribed">이미 구독한 피드입니다.</string>
+    <string name="snackbar_podcast_added">구독 추가: %1$s</string>
+    <string name="snackbar_podcast_removed">구독 취소: %1$s</string>
+    <string name="snackbar_podcast_refresh_failed">%1$s 를(을) 읽지 못했습니다</string>
 </resources>

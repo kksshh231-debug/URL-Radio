@@ -54,9 +54,14 @@ import com.jamal2367.urlradio.helpers.UpdateCheckHelper
 import com.jamal2367.urlradio.helpers.UserMessages
 import com.jamal2367.urlradio.playback.PlaybackConnection
 import com.jamal2367.urlradio.playback.RecordingEvent
+import com.jamal2367.urlradio.podcast.Podcast
+import com.jamal2367.urlradio.podcast.PodcastEpisode
+import com.jamal2367.urlradio.podcast.PodcastProgressRepository
+import com.jamal2367.urlradio.podcast.PodcastProgressRules
 import com.jamal2367.urlradio.recording.RecordingStorage
 import com.jamal2367.urlradio.ui.AppActions
 import com.jamal2367.urlradio.ui.AppState
+import com.jamal2367.urlradio.ui.PodcastActions
 import com.jamal2367.urlradio.ui.UrlRadioApp
 import com.jamal2367.urlradio.ui.dialogs.AddStationDialog
 import com.jamal2367.urlradio.ui.dialogs.ConfirmDialog
@@ -64,6 +69,8 @@ import com.jamal2367.urlradio.ui.dialogs.ErrorDialog
 import com.jamal2367.urlradio.ui.dialogs.FindStationDialog
 import com.jamal2367.urlradio.ui.dialogs.LogoUrlDialog
 import com.jamal2367.urlradio.ui.dialogs.StationSearchViewModel
+import com.jamal2367.urlradio.ui.podcasts.PodcastNotice
+import com.jamal2367.urlradio.ui.podcasts.PodcastsViewModel
 import com.jamal2367.urlradio.ui.settings.SettingsCallbacks
 import com.jamal2367.urlradio.ui.stations.StationsViewModel
 import com.jamal2367.urlradio.ui.theme.UrlRadioTheme
@@ -166,6 +173,10 @@ class MainActivity : ComponentActivity() {
 
         playback = PlaybackConnection(applicationContext, lifecycleScope)
 
+        // where podcast episodes were left off - read once, then kept in step in memory and
+        // written back by the player service as playback moves
+        PodcastProgressRepository.ensureLoaded(applicationContext)
+
         // volume keys control the music stream, as before
         volumeControlStream = android.media.AudioManager.STREAM_MUSIC
 
@@ -195,6 +206,7 @@ class MainActivity : ComponentActivity() {
     private fun AppRoot() {
         val stationsViewModel: StationsViewModel = viewModel()
         val searchViewModel: StationSearchViewModel = viewModel()
+        val podcastsViewModel: PodcastsViewModel = viewModel()
         stationsViewModelRef = stationsViewModel
 
         val collection by stationsViewModel.collection.collectAsStateWithLifecycle()
@@ -205,6 +217,20 @@ class MainActivity : ComponentActivity() {
         val onboarding by stationsViewModel.showOnboarding.collectAsStateWithLifecycle()
         val downloads by stationsViewModel.hasActiveDownloads.collectAsStateWithLifecycle()
         val searchState by searchViewModel.state.collectAsStateWithLifecycle()
+        val podcastLibrary by podcastsViewModel.library.collectAsStateWithLifecycle()
+        val podcastProgress by podcastsViewModel.progress.collectAsStateWithLifecycle()
+        val refreshingPodcasts by podcastsViewModel.refreshing.collectAsStateWithLifecycle()
+        val podcastNotice by podcastsViewModel.notice.collectAsStateWithLifecycle()
+
+        // The player holds a podcast episode as the item "podcast:<episode id>"; the library is
+        // what turns that back into a title and a cover for the player UI.
+        val playingPodcast: Pair<Podcast, PodcastEpisode>? = remember(podcastLibrary, playbackState.stationUuid) {
+            if (playbackState.stationUuid.startsWith(Keys.PODCAST_MEDIA_ID_PREFIX)) {
+                podcastLibrary.findEpisode(playbackState.stationUuid.removePrefix(Keys.PODCAST_MEDIA_ID_PREFIX))
+            } else {
+                null
+            }
+        }
 
         var themeSelection by remember { mutableStateOf(PreferencesHelper.loadThemeSelection()) }
         var largeBuffer by remember { mutableStateOf(PreferencesHelper.loadLargeBufferSize()) }
@@ -260,6 +286,19 @@ class MainActivity : ComponentActivity() {
                 }
                 null -> Unit
             }
+        }
+
+        LaunchedEffect(podcastNotice) {
+            when (val notice = podcastNotice) {
+                is PodcastNotice.Added ->
+                    snackbarHostState.showSnackbar(getString(R.string.snackbar_podcast_added, notice.title))
+                is PodcastNotice.Removed ->
+                    snackbarHostState.showSnackbar(getString(R.string.snackbar_podcast_removed, notice.title))
+                is PodcastNotice.RefreshFailed ->
+                    snackbarHostState.showSnackbar(getString(R.string.snackbar_podcast_refresh_failed, notice.title))
+                null -> Unit
+            }
+            if (podcastNotice != null) podcastsViewModel.consumeNotice()
         }
 
         // Update check, as before roughly five seconds after start. Bound to the
@@ -334,6 +373,11 @@ class MainActivity : ComponentActivity() {
                     recordingFormat = recordingFormat,
                     recordingBitrate = recordingBitrate,
                     stationSearchEnabled = stationSearchEnabled,
+                    podcastLibrary = podcastLibrary,
+                    podcastProgress = podcastProgress,
+                    refreshingPodcasts = refreshingPodcasts,
+                    currentPodcast = playingPodcast?.first,
+                    currentEpisode = playingPodcast?.second,
                 ),
                 actions = AppActions(
                     onTogglePlayback = { playback.togglePlayPause(it) },
@@ -469,6 +513,34 @@ class MainActivity : ComponentActivity() {
                         onEditStreamUrisChanged = { PreferencesHelper.saveEditStreamUrisEnabled(it) },
                         onOpenUrl = { openUrl(it) },
                         onCopyVersion = { copyToClipboard(it) },
+                    ),
+                    podcasts = PodcastActions(
+                        onAddFeed = { address -> podcastsViewModel.addFeed(address) },
+                        onRefresh = { uuid -> podcastsViewModel.refresh(uuid) },
+                        onRefreshAll = podcastsViewModel::refreshAll,
+                        onRemove = podcastsViewModel::remove,
+                        onToggleEpisode = { podcast, episode ->
+                            val mediaId: String = Keys.PODCAST_MEDIA_ID_PREFIX + episode.id
+                            if (playbackState.stationUuid == mediaId && playbackState.isPlaying) {
+                                // tapping the episode that is playing pauses it, as a station does
+                                playback.pause()
+                            } else {
+                                playback.playPodcast(
+                                    episodeId = episode.id,
+                                    audioUrl = episode.audioUrl,
+                                    episodeTitle = episode.displayTitle(),
+                                    podcastTitle = podcast.title,
+                                    imageUrl = episode.displayImage(podcast.imageUrl),
+                                    // resume where it was left, or from the top
+                                    startPositionMs = PodcastProgressRules.resumePositionMs(
+                                        podcastProgress[episode.id]
+                                    ),
+                                )
+                            }
+                        },
+                        onTogglePlayback = { playback.toggleCurrentPlayback() },
+                        onSeekTo = { positionMs -> playback.seekTo(positionMs) },
+                        onSkipSeconds = { seconds -> playback.skipBy(seconds * 1_000L) },
                     ),
                 ),
                 isWideLayout = isWide,

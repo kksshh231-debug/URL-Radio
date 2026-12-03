@@ -75,8 +75,15 @@ class PlaybackConnection(
     private val listener = object : Player.Listener {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            _state.update { it.copy(stationUuid = mediaItem?.mediaId.orEmpty()) }
+            _state.update {
+                it.copy(
+                    stationUuid = mediaItem?.mediaId.orEmpty(),
+                    positionMs = 0L,
+                    durationMs = 0L,
+                )
+            }
             refreshMetadataHistory()
+            refreshPosition()
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -172,6 +179,7 @@ class PlaybackConnection(
         }
         refreshMetadataHistory()
         refreshRecordingState()
+        refreshPosition()
         startPolling()
     }
 
@@ -196,6 +204,10 @@ class PlaybackConnection(
                 }
                 if (current.isPlaying && tick % METADATA_REFRESH_EVERY_N_TICKS == 0) {
                     refreshMetadataHistory()
+                }
+                // the seek bar and the position line of a podcast follow the player
+                if (isPodcast(current.stationUuid)) {
+                    refreshPosition()
                 }
                 tick++
                 delay(SLEEP_TIMER_POLL_INTERVAL_MS.milliseconds)
@@ -282,6 +294,71 @@ class PlaybackConnection(
         }, MoreExecutors.directExecutor())
     }
 
+    /*
+     * How far into the current podcast episode playback is. A radio stream has no length, and
+     * the service reports C.TIME_UNSET for it - both stay 0 then, which is what the player UI
+     * reads as "nothing to seek in".
+     */
+    private fun refreshPosition() {
+        val controller = this.controller ?: return
+        val duration: Long = controller.duration.takeIf { it > 0L } ?: 0L
+        val position: Long = controller.currentPosition.coerceAtLeast(0L)
+        _state.update { current ->
+            if (current.positionMs == position && current.durationMs == duration) current
+            else current.copy(positionMs = position, durationMs = duration)
+        }
+    }
+
+    /* True for a media id that names a podcast episode rather than a station. */
+    fun isPodcast(mediaId: String): Boolean = mediaId.startsWith(Keys.PODCAST_MEDIA_ID_PREFIX)
+
+    /*
+     * Starts a podcast episode, replacing whatever was playing. [startPositionMs] is where it
+     * resumes - 0 plays it from the beginning.
+     */
+    fun playPodcast(
+        episodeId: String,
+        audioUrl: String,
+        episodeTitle: String,
+        podcastTitle: String,
+        imageUrl: String,
+        startPositionMs: Long = 0L,
+    ) {
+        val controller = this.controller ?: return
+        // pausing first is what makes the service save where the old episode was left
+        if (controller.isPlaying) controller.pause()
+        val args = Bundle().apply {
+            putString(Keys.EXTRA_PODCAST_EPISODE_ID, episodeId)
+            putString(Keys.EXTRA_PODCAST_AUDIO_URL, audioUrl)
+            putString(Keys.EXTRA_PODCAST_EPISODE_TITLE, episodeTitle)
+            putString(Keys.EXTRA_PODCAST_TITLE, podcastTitle)
+            putString(Keys.EXTRA_PODCAST_IMAGE_URL, imageUrl)
+            putLong(Keys.EXTRA_PODCAST_START_POSITION, startPositionMs.coerceAtLeast(0L))
+        }
+        controller.sendCustomCommand(SessionCommand(Keys.CMD_PLAY_PODCAST, Bundle.EMPTY), args)
+        _state.update {
+            it.copy(
+                stationUuid = Keys.PODCAST_MEDIA_ID_PREFIX + episodeId,
+                positionMs = startPositionMs.coerceAtLeast(0L),
+                durationMs = 0L,
+            )
+        }
+    }
+
+    /* Jumps to a position in the current episode - the seek bar. */
+    fun seekTo(positionMs: Long) {
+        controller?.seekTo(positionMs.coerceAtLeast(0L))
+        _state.update { it.copy(positionMs = positionMs.coerceAtLeast(0L)) }
+    }
+
+    /* Moves by a number of milliseconds - the skip buttons. */
+    fun skipBy(deltaMs: Long) {
+        val controller = this.controller ?: return
+        val target: Long = (controller.currentPosition + deltaMs).coerceAtLeast(0L)
+        val duration: Long = controller.duration.takeIf { it > 0L } ?: 0L
+        seekTo(if (duration > 0L && target > duration) duration else target)
+    }
+
     /* Starts playback of a station, replacing whatever was playing. */
     fun play(station: Station) {
         val controller = this.controller ?: return
@@ -293,6 +370,16 @@ class PlaybackConnection(
 
     fun pause() {
         controller?.pause()
+    }
+
+    /*
+     * Pauses or resumes whatever the player holds, without naming it. What the podcast side of
+     * the player uses: the episode on screen is the episode in the player, and resuming it must
+     * not restart it.
+     */
+    fun toggleCurrentPlayback() {
+        val controller = this.controller ?: return
+        if (controller.isPlaying) controller.pause() else controller.play()
     }
 
     /*
