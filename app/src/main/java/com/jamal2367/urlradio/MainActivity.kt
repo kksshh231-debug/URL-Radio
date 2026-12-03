@@ -55,6 +55,7 @@ import com.jamal2367.urlradio.helpers.UserMessages
 import com.jamal2367.urlradio.playback.PlaybackConnection
 import com.jamal2367.urlradio.playback.RecordingEvent
 import com.jamal2367.urlradio.podcast.Podcast
+import com.jamal2367.urlradio.podcast.OpmlHelper
 import com.jamal2367.urlradio.podcast.PodcastEpisode
 import com.jamal2367.urlradio.podcast.PodcastProgressRepository
 import com.jamal2367.urlradio.podcast.PodcastProgressRules
@@ -117,6 +118,7 @@ class MainActivity : ComponentActivity() {
 
     private var imageTargetStationUuid: String = ""
     private var stationsViewModelRef: StationsViewModel? = null
+    private var podcastsViewModelRef: PodcastsViewModel? = null
 
     private val saveM3uLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -153,6 +155,16 @@ class MainActivity : ComponentActivity() {
                 importPlaylist(source)
             } else {
                 Log.w(tag, "Playlist import cancelled.")
+            }
+        }
+
+    private val importOpmlLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val source = result.data?.data
+            if (result.resultCode == RESULT_OK && source != null) {
+                podcastsViewModelRef?.importOpml(source)
+            } else {
+                Log.w(tag, "OPML import cancelled.")
             }
         }
 
@@ -208,6 +220,7 @@ class MainActivity : ComponentActivity() {
         val searchViewModel: StationSearchViewModel = viewModel()
         val podcastsViewModel: PodcastsViewModel = viewModel()
         stationsViewModelRef = stationsViewModel
+        podcastsViewModelRef = podcastsViewModel
 
         val collection by stationsViewModel.collection.collectAsStateWithLifecycle()
         val playbackState by playback.state.collectAsStateWithLifecycle()
@@ -220,6 +233,7 @@ class MainActivity : ComponentActivity() {
         val podcastLibrary by podcastsViewModel.library.collectAsStateWithLifecycle()
         val podcastProgress by podcastsViewModel.progress.collectAsStateWithLifecycle()
         val refreshingPodcasts by podcastsViewModel.refreshing.collectAsStateWithLifecycle()
+        val podcastImportProgress by podcastsViewModel.importProgress.collectAsStateWithLifecycle()
         val podcastNotice by podcastsViewModel.notice.collectAsStateWithLifecycle()
 
         // The player holds a podcast episode as the item "podcast:<episode id>"; the library is
@@ -296,6 +310,29 @@ class MainActivity : ComponentActivity() {
                     snackbarHostState.showSnackbar(getString(R.string.snackbar_podcast_removed, notice.title))
                 is PodcastNotice.RefreshFailed ->
                     snackbarHostState.showSnackbar(getString(R.string.snackbar_podcast_refresh_failed, notice.title))
+                is PodcastNotice.Imported ->
+                    snackbarHostState.showSnackbar(
+                        getString(
+                            R.string.snackbar_podcast_opml_imported,
+                            notice.added,
+                            notice.skipped,
+                            notice.failed,
+                        )
+                    )
+                is PodcastNotice.ImportFailed ->
+                    snackbarHostState.showSnackbar(
+                        getString(
+                            when (notice.problem) {
+                                OpmlHelper.Problem.NOT_XML -> R.string.snackbar_podcast_opml_not_xml
+                                OpmlHelper.Problem.NOT_OPML -> R.string.snackbar_podcast_opml_not_opml
+                                OpmlHelper.Problem.NO_FEEDS -> R.string.snackbar_podcast_opml_empty
+                            }
+                        )
+                    )
+                is PodcastNotice.RefreshManyFailed ->
+                    snackbarHostState.showSnackbar(
+                        getString(R.string.snackbar_podcast_refresh_many_failed, notice.failed)
+                    )
                 null -> Unit
             }
             if (podcastNotice != null) podcastsViewModel.consumeNotice()
@@ -376,6 +413,7 @@ class MainActivity : ComponentActivity() {
                     podcastLibrary = podcastLibrary,
                     podcastProgress = podcastProgress,
                     refreshingPodcasts = refreshingPodcasts,
+                    podcastImportProgress = podcastImportProgress,
                     currentPodcast = playingPodcast?.first,
                     currentEpisode = playingPodcast?.second,
                 ),
@@ -467,6 +505,7 @@ class MainActivity : ComponentActivity() {
                                 showMessage(R.string.snackbar_install_file_helper)
                             }
                         },
+                        onImportOpml = { launchOpmlPicker() },
                         onExportM3u = {
                             launchCreateDocument(saveM3uLauncher, Keys.MIME_TYPE_M3U, "collection", "m3u")
                         },
@@ -519,6 +558,7 @@ class MainActivity : ComponentActivity() {
                         onRefresh = { uuid -> podcastsViewModel.refresh(uuid) },
                         onRefreshAll = podcastsViewModel::refreshAll,
                         onRemove = podcastsViewModel::remove,
+                        onImportOpml = { launchOpmlPicker() },
                         onToggleEpisode = { podcast, episode ->
                             val mediaId: String = Keys.PODCAST_MEDIA_ID_PREFIX + episode.id
                             if (playbackState.stationUuid == mediaId && playbackState.isPlaying) {
@@ -695,6 +735,24 @@ class MainActivity : ComponentActivity() {
             } else {
                 showMessage(R.string.snackbar_station_not_valid)
             }
+        }
+    }
+
+    /*
+     * A picked file is read and subscribed to by the view model, so the import keeps going
+     * when the screen is turned (the activity is recreated, the view model is not).
+     */
+    private fun launchOpmlPicker() {
+        // "*/*" again: .opml arrives as text/x-opml from a file manager, as
+        // application/octet-stream from a download folder, and as plain XML from a mail app.
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, Keys.MIME_TYPES_OPML)
+        }
+        runCatching { importOpmlLauncher.launch(intent) }.onFailure {
+            Log.e(tag, "Unable to open file picker for OPML.\n$it")
+            showMessage(R.string.snackbar_install_file_helper)
         }
     }
 

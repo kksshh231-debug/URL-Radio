@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>한국 인기 팟캐스트 284</title>
+    <dateCreated>Fri, 04 Dec 2026 00:00:00 +0000</dateCreated>
+    <ownerName>라디오·팟캐스트 주소 생성기</ownerName>
+  </head>
+  <body>
+    <outline text="뉴스" title="뉴스">
+      <outline type="rss" text="그것은 알기 싫다" title="그것은 알기 싫다" xmlUrl="http://xsfm.co.kr/xml/idwk.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id890330551"/>
+      <outline type="rss" text="JTBC 뉴스룸" title="JTBC 뉴스룸" xmlUrl="https://news-ex.jtbc.co.kr/v1/audio/podcast/NG10000002" htmlUrl="https://podcasts.apple.com/kr/podcast/id807339352"/>
+      <outline type="rss" text="CBS 박성태의 뉴스쇼" title="CBS 박성태의 뉴스쇼" xmlUrl="https://www.omnycontent.com/d/playlist/53ac8cb6-b299-4f93-8280-af50012ddab0/cb1b4f42-acae-4db3-a7e0-af56000e0f71/b28168e2-c100-4ce4-92b3-af56000e0f7a/podcast.rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id401814716"/>
+      <outline type="rss" text="이강민의 잡지사" title="이강민의 잡지사" xmlUrl="https://www.omnycontent.com/d/playlist/53ac8cb6-b299-4f93-8280-af50012ddab0/b3cd37a2-ba49-4a32-9f35-af56000e11ef/c8e2aa40-eed9-41fd-82b7-af56000e11fd/podcast.rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1648226549"/>
+      <outline type="rss" text="김종배의 시선집중" title="김종배의 시선집중" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000674100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1255423703"/>
+      <outline type="rss" text="이정민의 뉴스하이킥" title="이정민의 뉴스하이킥" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1005071100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1528259521"/>
+      <outline type="rss" text="한판승부" title="한판승부" xmlUrl="https://www.omnycontent.com/d/playlist/53ac8cb6-b299-4f93-8280-af50012ddab0/64a0174e-5515-496e-9eaa-af56000e1386/84e596ab-3dba-422c-a943-af56000e13b1/podcast.rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1576276911"/>
+      <outline type="rss" text="김태현의 정치쇼" title="김태현의 정치쇼" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V2000010280.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1211616226"/>
+      <outline type="rss" text="KBS 1라디오 오늘 세계는" title="KBS 1라디오 오늘 세계는" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/todayworld" htmlUrl="https://podcasts.apple.com/kr/podcast/id1723979322"/>
+      <outline type="rss" text="고현준의 뉴스 브리핑" title="고현준의 뉴스 브리핑" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V2000010540.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1337422723"/>
+      <outline type="rss" text="김지윤과 전은환의 롱테이크" title="김지윤과 전은환의 롱테이크" xmlUrl="https://anchor.fm/s/75d27060/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1659251808"/>
+      <outline type="rss" text="SBS 낮 종합뉴스" title="SBS 낮 종합뉴스" xmlUrl="http://news.sbs.co.kr/news/VoicePodcast.do?prog_id=1000001001" htmlUrl="https://podcasts.apple.com/kr/podcast/id1045877717"/>
+      <outline type="rss" text="아침&amp; 뉴스, 류수민입니다" title="아침&amp; 뉴스, 류수민입니다" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1003824100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1438384827"/>
+      <outline type="rss" text="코리아헤럴드 팟캐스트" title="코리아헤럴드 팟캐스트" xmlUrl="https://anchor.fm/s/a38cc384/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id686406253"/>
+      <outline type="rss" text="SBS 뉴스 - 경제" title="SBS 뉴스 - 경제" xmlUrl="https://news.sbs.co.kr/news/SectionPodcast.do?sectionType=02&amp;plink=APPLEPODCAST" htmlUrl="https://podcasts.apple.com/kr/podcast/id1615902892"/>
+      <outline type="rss" text="성지영의 뉴스 바사삭" title="성지영의 뉴스 바사삭" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1006106100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1694265037"/>
+      <outline type="rss" text="KBS 열린토론" title="KBS 열린토론" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/R2018-0043-opendebate" htmlUrl="https://podcasts.apple.com/kr/podcast/id1391004627"/>
+      <outline type="rss" text="오늘 미국은" title="오늘 미국은" xmlUrl="https://anchor.fm/s/110339800/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1875723519"/>
+      <outline type="rss" text="아메리카노" title="아메리카노" xmlUrl="https://api.substack.com/feed/podcast/2385106.rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1495453893"/>
+      <outline type="rss" text="최선호의 뉴스직격" title="최선호의 뉴스직격" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/22000015761.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1806550310"/>
+      <outline type="rss" text="VOA 매일 영어 - Voice of America" title="VOA 매일 영어 - Voice of America" xmlUrl="https://www.voakorea.com/podcast/?zoneId=6521" htmlUrl="https://podcasts.apple.com/kr/podcast/id1583995763"/>
+      <outline type="rss" text="이선영의 정치인싸" title="이선영의 정치인싸" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1004741100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1476371268"/>
+      <outline type="rss" text="김준일의 시사천국" title="김준일의 시사천국" xmlUrl="https://podcast.cpbc.co.kr/open/feed.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id837996793"/>
+      <outline type="rss" text="친절한 경제" title="친절한 경제" xmlUrl="http://news.sbs.co.kr/news/VoicePodcast.do?prog_id=1000000005" htmlUrl="https://podcasts.apple.com/kr/podcast/id1375375575"/>
+    </outline>
+    <outline text="비즈니스" title="비즈니스">
+      <outline type="rss" text="손에 잡히는 경제" title="손에 잡히는 경제" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000671100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id437788220"/>
+      <outline type="rss" text="박연미의 목돈연구소" title="박연미의 목돈연구소" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/22000012034.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1554995009"/>
+      <outline type="rss" text="[KBS] 성공예감 이대호입니다" title="[KBS] 성공예감 이대호입니다" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/R2018-0169-mightysuccess" htmlUrl="https://podcasts.apple.com/kr/podcast/id1435118890"/>
+      <outline type="rss" text="[KBS] 경제쇼" title="[KBS] 경제쇼" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/I0000-2013-kbs-business" htmlUrl="https://podcasts.apple.com/kr/podcast/id1494088134"/>
+      <outline type="rss" text="출근길 마케팅 트렌드" title="출근길 마케팅 트렌드" xmlUrl="https://anchor.fm/s/f177e0d8/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1728058354"/>
+      <outline type="rss" text="[쓸공언니] 경제 뉴스와 책 읽기" title="[쓸공언니] 경제 뉴스와 책 읽기" xmlUrl="https://anchor.fm/s/f97ac048/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1650713547"/>
+      <outline type="rss" text="장성철의 뉴스명당" title="장성철의 뉴스명당" xmlUrl="https://radiochat.ytn.co.kr/podcast/program.php?m_cd=0214" htmlUrl="https://podcasts.apple.com/kr/podcast/id910424563"/>
+      <outline type="rss" text="조태현의 생생경제" title="조태현의 생생경제" xmlUrl="https://radiochat.ytn.co.kr/podcast/program.php?m_cd=0206" htmlUrl="https://podcasts.apple.com/kr/podcast/id910424553"/>
+      <outline type="rss" text="(돌아온) 이동형의 뉴스 정면승부" title="(돌아온) 이동형의 뉴스 정면승부" xmlUrl="https://radiochat.ytn.co.kr/podcast/program.php?m_cd=0263" htmlUrl="https://podcasts.apple.com/kr/podcast/id910424602"/>
+      <outline type="rss" text="슈카월드" title="슈카월드" xmlUrl="https://anchor.fm/s/ddaceaa8/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1639494417"/>
+      <outline type="rss" text="톡톡! 뉴스와 상식" title="톡톡! 뉴스와 상식" xmlUrl="https://radiochat.ytn.co.kr/podcast/program.php?m_cd=0245" htmlUrl="https://podcasts.apple.com/kr/podcast/id910425901"/>
+      <outline type="rss" text="YTN 라디오" title="YTN 라디오" xmlUrl="https://radiochat.ytn.co.kr/podcast/program.php?m_cd=9999" htmlUrl="https://podcasts.apple.com/kr/podcast/id910425099"/>
+      <outline type="rss" text="일친구" title="일친구" xmlUrl="https://anchor.fm/s/fa3e989c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1763595646"/>
+    </outline>
+    <outline text="코미디" title="코미디">
+      <outline type="rss" text="송은이 김숙의 비밀보장" title="송은이 김숙의 비밀보장" xmlUrl="https://anchor.fm/s/a354e144/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1171603832"/>
+      <outline type="rss" text="컬투쇼 레전드 사연" title="컬투쇼 레전드 사연" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V0000364436.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id526278703"/>
+      <outline type="rss" text="두시탈출 컬투쇼" title="두시탈출 컬투쇼" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V0000328482.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id419024758"/>
+      <outline type="rss" text="배성재의 텐" title="배성재의 텐" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V2000009300.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1096961355"/>
+      <outline type="rss" text="영혼의 노숙자" title="영혼의 노숙자" xmlUrl="https://anchor.fm/s/ded8f3a4/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1271031489"/>
+      <outline type="rss" text="요즘은 팟캐스트시대" title="요즘은 팟캐스트시대" xmlUrl="http://xsfm.co.kr/xml/podera.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id976532801"/>
+      <outline type="rss" text="정선희, 문천식의 지금은 라디오시대" title="정선희, 문천식의 지금은 라디오시대" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000669100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id383571979"/>
+      <outline type="rss" text="지라시 '웃음이 묻어나는 편지'" title="지라시 '웃음이 묻어나는 편지'" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1003273100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1072632026"/>
+      <outline type="rss" text="김영철의 파워FM" title="김영철의 파워FM" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V2000009984.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1168512355"/>
+      <outline type="rss" text="굿모닝FM 강지영입니다" title="굿모닝FM 강지영입니다" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000587100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id389708317"/>
+      <outline type="rss" text="송은이, 김숙의 언니네 라디오" title="송은이, 김숙의 언니네 라디오" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/V2000008788.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1054867133"/>
+      <outline type="rss" text="두시의 데이트 안영미입니다" title="두시의 데이트 안영미입니다" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000586100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id383570591"/>
+      <outline type="rss" text="사랑의 체험수기 어느 날 사랑이..." title="사랑의 체험수기 어느 날 사랑이..." xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1004762100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1481941647"/>
+      <outline type="rss" text="요팟시 좋게된 Greatest Hits" title="요팟시 좋게된 Greatest Hits" xmlUrl="http://xsfm.co.kr/xml/podera_GH.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1108276232"/>
+      <outline type="rss" text="정오의 희망곡" title="정오의 희망곡" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1001919100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id389707636"/>
+      <outline type="rss" text="중소 품은 아가씨들" title="중소 품은 아가씨들" xmlUrl="https://anchor.fm/s/104e4d568/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1816619793"/>
+      <outline type="rss" text="[KBS] 윤정수 남창희의 미스터 라디오" title="[KBS] 윤정수 남창희의 미스터 라디오" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/A2019-0002-misterradio" htmlUrl="https://podcasts.apple.com/kr/podcast/id1455930766"/>
+      <outline type="rss" text="이숙영의 러브FM - 내안의 그대" title="이숙영의 러브FM - 내안의 그대" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V2000006728.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id962640070"/>
+      <outline type="rss" text="독일언니들" title="독일언니들" xmlUrl="https://anchor.fm/s/db12ddac/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1099612410"/>
+      <outline type="rss" text="송은이, 김숙, 안영미의 전국지인자랑" title="송은이, 김숙, 안영미의 전국지인자랑" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/V2000010535.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1275419929"/>
+      <outline type="rss" text="유민상의 배고픈 라디오" title="유민상의 배고픈 라디오" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/22000014304.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1712602649"/>
+      <outline type="rss" text="박소현의 러브게임 ­- 러브, 게임의 법칙" title="박소현의 러브게임 ­- 러브, 게임의 법칙" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/22000014502.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1722399162"/>
+      <outline type="rss" text="게이적 소견입니다" title="게이적 소견입니다" xmlUrl="https://anchor.fm/s/106358bd8/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1820821667"/>
+      <outline type="rss" text="육성사이다" title="육성사이다" xmlUrl="https://anchor.fm/s/97331b24/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1522718005"/>
+      <outline type="rss" text="톡톡썰랩" title="톡톡썰랩" xmlUrl="https://anchor.fm/s/e75230a4/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1702149458"/>
+      <outline type="rss" text="[지막스] 지구촌 기막힌 스토리" title="[지막스] 지구촌 기막힌 스토리" xmlUrl="https://anchor.fm/s/f1dde2e8/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1731394402"/>
+      <outline type="rss" text="박준형, 박영진의 2시 만세 (종영)" title="박준형, 박영진의 2시 만세 (종영)" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000661100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id383572496"/>
+      <outline type="rss" text="내편하자 시즌2" title="내편하자 시즌2" xmlUrl="https://anchor.fm/s/e342e224/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1692680494"/>
+    </outline>
+    <outline text="사회·문화" title="사회·문화">
+      <outline type="rss" text="여둘톡" title="여둘톡" xmlUrl="https://anchor.fm/s/91abdd94/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1617974770"/>
+      <outline type="rss" text="손석희의 12시" title="손석희의 12시" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1006915100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id6785714672"/>
+      <outline type="rss" text="우주먼지들의 하찮은 이야기" title="우주먼지들의 하찮은 이야기" xmlUrl="https://anchor.fm/s/eb3910c0/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1718891414"/>
+      <outline type="rss" text="비혼세: 본격 비혼라이프 가시화 방송" title="비혼세: 본격 비혼라이프 가시화 방송" xmlUrl="https://anchor.fm/s/7780f094/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1498861842"/>
+      <outline type="rss" text="무소속 생활자" title="무소속 생활자" xmlUrl="https://anchor.fm/s/f3044f90/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1738806607"/>
+      <outline type="rss" text="노중훈의 여행의 맛(종영)" title="노중훈의 여행의 맛(종영)" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000621100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id400173582"/>
+      <outline type="rss" text="라플위클리 딥다이브" title="라플위클리 딥다이브" xmlUrl="https://anchor.fm/s/10fceacd8/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1883850335"/>
+      <outline type="rss" text="그만 자고 같이 놀 사람" title="그만 자고 같이 놀 사람" xmlUrl="https://anchor.fm/s/114d3f92c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id6792503459"/>
+      <outline type="rss" text="암과 책의 오디세이" title="암과 책의 오디세이" xmlUrl="https://anchor.fm/s/105b820d0/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1818329538"/>
+      <outline type="rss" text="삼삼한 삼식쇼" title="삼삼한 삼식쇼" xmlUrl="https://anchor.fm/s/115e603dc/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id6811479135"/>
+      <outline type="rss" text="사십춘기" title="사십춘기" xmlUrl="https://anchor.fm/s/ea60a3ac/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1710071445"/>
+      <outline type="rss" text="[KBS] 이은선의 영화관 정여울의 도서관" title="[KBS] 이은선의 영화관 정여울의 도서관" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/R2018-0248-moviebook" htmlUrl="https://podcasts.apple.com/kr/podcast/id1448217433"/>
+      <outline type="rss" text="게이PC방" title="게이PC방" xmlUrl="https://anchor.fm/s/9e906d54/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1369706945"/>
+      <outline type="rss" text="도그지어의 왈왈왈" title="도그지어의 왈왈왈" xmlUrl="https://anchor.fm/s/fb7d17c4/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1770501918"/>
+      <outline type="rss" text="강소팟" title="강소팟" xmlUrl="https://anchor.fm/s/e6f82ed8/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1701380319"/>
+      <outline type="rss" text="강유원의 책담화冊談話" title="강유원의 책담화冊談話" xmlUrl="https://feed.podbean.com/booklistalk/feed.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1698814975"/>
+      <outline type="rss" text="까마귀의 모음: 스몰톡" title="까마귀의 모음: 스몰톡" xmlUrl="https://anchor.fm/s/10dc089d4/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1871128007"/>
+      <outline type="rss" text="별일이네" title="별일이네" xmlUrl="https://anchor.fm/s/1179b9124/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id6820034566"/>
+      <outline type="rss" text="게릴라 (Gay real life)" title="게릴라 (Gay real life)" xmlUrl="https://anchor.fm/s/100eaf280/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1795456340"/>
+      <outline type="rss" text="농업표류기" title="농업표류기" xmlUrl="https://anchor.fm/s/10ce157f0/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1862153631"/>
+      <outline type="rss" text="B주류경제학" title="B주류경제학" xmlUrl="https://anchor.fm/s/f69ee3a4/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1747732653"/>
+    </outline>
+    <outline text="교육" title="교육">
+      <outline type="rss" text="썬킴의 세계사 완전정복" title="썬킴의 세계사 완전정복" xmlUrl="https://anchor.fm/s/99745ce0/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1631970006"/>
+      <outline type="rss" text="김영철,피터빈트의 진짜 영국식 영어（김영철의 파워FM）" title="김영철,피터빈트의 진짜 영국식 영어（김영철의 파워FM）" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V2000010062.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1208902466"/>
+      <outline type="rss" text="요즘사" title="요즘사" xmlUrl="https://anchor.fm/s/efa1eb78/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1724027569"/>
+      <outline type="rss" text="[KBS] 라디오 문학관" title="[KBS] 라디오 문학관" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/R2016-0124-library" htmlUrl="https://podcasts.apple.com/kr/podcast/id1114431558"/>
+      <outline type="rss" text="세바시" title="세바시" xmlUrl="https://anchor.fm/s/e09cb02c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id463255925"/>
+      <outline type="rss" text="일본어 무작정 따라하기" title="일본어 무작정 따라하기" xmlUrl="https://vod.gilbut.co.kr/vod/podcast/muttagi_ilbono/eztok_muttagi_ilbono_podcast.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id958475977"/>
+      <outline type="rss" text="Keiko일본어수다 Learning Japanese in Korean" title="Keiko일본어수다 Learning Japanese in Korean" xmlUrl="https://anchor.fm/s/7234f108/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1531239154"/>
+      <outline type="rss" text="[KBS] 조정현의 굿모닝 팝스" title="[KBS] 조정현의 굿모닝 팝스" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/I0000-2014-goodmorningpops" htmlUrl="https://podcasts.apple.com/kr/podcast/id1494088127"/>
+      <outline type="rss" text="Didi의 한국문화 Podcast (Korean Podcast)" title="Didi의 한국문화 Podcast (Korean Podcast)" xmlUrl="https://anchor.fm/s/e3a4142c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1692014664"/>
+      <outline type="rss" text="쉬운 뉴스로 배우는 일본어" title="쉬운 뉴스로 배우는 일본어" xmlUrl="https://anchor.fm/s/f8aa1844/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1756764976"/>
+      <outline type="rss" text="믿고 듣는 이근철의 영어회화, Try again 트라이어게인!" title="믿고 듣는 이근철의 영어회화, Try again 트라이어게인!" xmlUrl="https://vod.gilbut.co.kr/vod/podcast/tryagain1/tryagain1.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1189473553"/>
+      <outline type="rss" text="어렵지 않아요! 무따무따 여행 일본어" title="어렵지 않아요! 무따무따 여행 일본어" xmlUrl="https://vod.gilbut.co.kr/vod/podcast/travelJPN/travelJPN.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1251296977"/>
+      <outline type="rss" text="일본말 첫걸음: 회화편 | NHK WORLD-JAPAN" title="일본말 첫걸음: 회화편 | NHK WORLD-JAPAN" xmlUrl="https://www3.nhk.or.jp/nhkworld/lesson/ko/rss/podcast.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1482221152"/>
+      <outline type="rss" text="허지웅쇼 - 썬킴 박광일의 히스토리 월드" title="허지웅쇼 - 썬킴 박광일의 히스토리 월드" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/22000011941.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1534854471"/>
+      <outline type="rss" text="1일 1패턴 여행영어(1일1패턴 시리즈)" title="1일 1패턴 여행영어(1일1패턴 시리즈)" xmlUrl="https://vod.gilbut.co.kr/vod/podcast/1pattern_travel/1pattern_travel.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1450359251"/>
+      <outline type="rss" text="썬킴 박지훈의 배신의 역사" title="썬킴 박지훈의 배신의 역사" xmlUrl="https://anchor.fm/s/c2553350/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1592953873"/>
+      <outline type="rss" text="예의 있게 솔직한 사람이 좋아" title="예의 있게 솔직한 사람이 좋아" xmlUrl="https://anchor.fm/s/115b78138/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id6798306849"/>
+    </outline>
+    <outline text="기술·과학" title="기술·과학">
+      <outline type="rss" text="과학하고 앉아있네" title="과학하고 앉아있네" xmlUrl="https://anchor.fm/s/de2f3e54/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id952646729"/>
+      <outline type="rss" text="오승훈의 이과학 저과학" title="오승훈의 이과학 저과학" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1006729100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1819435012"/>
+      <outline type="rss" text="적분이 콩나물 사는데 무슨 도움이 돼?" title="적분이 콩나물 사는데 무슨 도움이 돼?" xmlUrl="https://feeds.feedburner.com/soopoja" htmlUrl="https://podcasts.apple.com/kr/podcast/id1066615547"/>
+      <outline type="rss" text="PLATOCAST 플레이토캐스트" title="PLATOCAST 플레이토캐스트" xmlUrl="https://anchor.fm/s/1194ddd38/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id6828735195"/>
+      <outline type="rss" text="의료기기 글로벌 시장 진입" title="의료기기 글로벌 시장 진입" xmlUrl="https://feeds.captivate.fm/medical-device-ko/" htmlUrl="https://podcasts.apple.com/kr/podcast/id1816578931"/>
+      <outline type="rss" text="AI 간의 토론 (KO)" title="AI 간의 토론 (KO)" xmlUrl="https://between-ai.com/rss/ko.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1884242692"/>
+      <outline type="rss" text="달레줄레" title="달레줄레" xmlUrl="https://anchor.fm/s/9cd202e8/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1632529597"/>
+      <outline type="rss" text="로봇과 인공지능" title="로봇과 인공지능" xmlUrl="https://kimkj.com/podcast/robot-ai/feed.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id6825121390"/>
+      <outline type="rss" text="TEDTalks 과학과 의료" title="TEDTalks 과학과 의료" xmlUrl="https://feeds.feedburner.com/KoreanPodcastScienceAndMedicine" htmlUrl="https://podcasts.apple.com/kr/podcast/id537465637"/>
+      <outline type="rss" text="[지대넓얕얕]지적 대화를 위한 넓고 얕은 지식 더 얕게 판 팟후감" title="[지대넓얕얕]지적 대화를 위한 넓고 얕은 지식 더 얕게 판 팟후감" xmlUrl="https://feeds.feedburner.com/JDNYY" htmlUrl="https://podcasts.apple.com/kr/podcast/id1137552575"/>
+      <outline type="rss" text="44BITS 팟캐스트 - 클라우드, 개발, 가젯" title="44BITS 팟캐스트 - 클라우드, 개발, 가젯" xmlUrl="https://podcast.44bits.io/feed" htmlUrl="https://podcasts.apple.com/kr/podcast/id1440414478"/>
+    </outline>
+    <outline text="예술·책" title="예술·책">
+      <outline type="rss" text="[KBS] 작은 서점" title="[KBS] 작은 서점" xmlUrl="https://static.api.kbs.co.kr/mediafactory/v1/podcast/rss/bookstore" htmlUrl="https://podcasts.apple.com/kr/podcast/id1811246527"/>
+      <outline type="rss" text="리딩 케미스트리" title="리딩 케미스트리" xmlUrl="https://anchor.fm/s/fb655f1c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1773898138"/>
+      <outline type="rss" text="민음사 라디오" title="민음사 라디오" xmlUrl="https://anchor.fm/s/10511b9fc/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1816144267"/>
+      <outline type="rss" text="[KBS] 라디오 극장" title="[KBS] 라디오 극장" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/R2002-0238-theater" htmlUrl="https://podcasts.apple.com/kr/podcast/id958830531"/>
+      <outline type="rss" text="두말하면 잔소리" title="두말하면 잔소리" xmlUrl="https://anchor.fm/s/f1da801c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1729518765"/>
+      <outline type="rss" text="라디오 북클럽 고아성입니다" title="라디오 북클럽 고아성입니다" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000698100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1255424064"/>
+      <outline type="rss" text="KBS 무대" title="KBS 무대" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/R2002-0172-stage" htmlUrl="https://podcasts.apple.com/kr/podcast/id698519135"/>
+      <outline type="rss" text="YG와 JYP의 책걸상" title="YG와 JYP의 책걸상" xmlUrl="https://anchor.fm/s/98cd7fb0/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1417008825"/>
+      <outline type="rss" text="책으로 읽는 내 마음, 서담서담" title="책으로 읽는 내 마음, 서담서담" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1004084100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1445811735"/>
+      <outline type="rss" text="김선재의 책하고 놀자" title="김선재의 책하고 놀자" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V0000328499.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id419024006"/>
+      <outline type="rss" text="책읽아웃" title="책읽아웃" xmlUrl="https://anchor.fm/s/6e8c21fc/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1298978980"/>
+      <outline type="rss" text="책플릭스 [영화관 옆 도서관]" title="책플릭스 [영화관 옆 도서관]" xmlUrl="https://www.omnycontent.com/d/playlist/53ac8cb6-b299-4f93-8280-af50012ddab0/bf128627-0214-462d-9cec-af5500694ca8/9ee52f0c-fbcc-4bb3-95a3-af5500694cb6/podcast.rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1513318681"/>
+      <outline type="rss" text="북식호흡" title="북식호흡" xmlUrl="https://anchor.fm/s/11278464c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1896763055"/>
+      <outline type="rss" text="문학동네 채널 1 : 문학이야기" title="문학동네 채널 1 : 문학이야기" xmlUrl="https://rss.libsyn.com/shows/45542/destinations/149486.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id681094018"/>
+      <outline type="rss" text="[스페인책방 라디오] 5층인데 603호" title="[스페인책방 라디오] 5층인데 603호" xmlUrl="https://anchor.fm/s/3e56d7ac/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1539788248"/>
+      <outline type="rss" text="클래식 투나잇" title="클래식 투나잇" xmlUrl="https://anchor.fm/s/fcac5894/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1789258669"/>
+      <outline type="rss" text="KBS 오디오북 - 최고의 클립" title="KBS 오디오북 - 최고의 클립" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/kbsaudiobook" htmlUrl="https://podcasts.apple.com/kr/podcast/id1547364681"/>
+      <outline type="rss" text="거북목 라디오" title="거북목 라디오" xmlUrl="https://anchor.fm/s/10ca0cc1c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1862187912"/>
+      <outline type="rss" text="내가 빌린 책" title="내가 빌린 책" xmlUrl="https://anchor.fm/s/47c29a38/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1654922316"/>
+      <outline type="rss" text="강섬의 유혹하는 책읽기" title="강섬의 유혹하는 책읽기" xmlUrl="https://anchor.fm/s/1013bed5c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id515891779"/>
+      <outline type="rss" text="허지웅쇼 - 노탁석의 맛맛" title="허지웅쇼 - 노탁석의 맛맛" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/22000011942.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1534854526"/>
+      <outline type="rss" text="탐독주의" title="탐독주의" xmlUrl="https://anchor.fm/s/107c1b440/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1829843174"/>
+      <outline type="rss" text="일단 먹고 얘기해" title="일단 먹고 얘기해" xmlUrl="https://anchor.fm/s/10c3af310/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1857252745"/>
+      <outline type="rss" text="말술남녀 - 쉽고 맛있는 술이야기" title="말술남녀 - 쉽고 맛있는 술이야기" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V2000010374.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1234171684"/>
+      <outline type="rss" text="요즘 소설 이야기" title="요즘 소설 이야기" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/I0000-2008-novel" htmlUrl="https://podcasts.apple.com/kr/podcast/id1475039738"/>
+      <outline type="rss" text="기독서가클럽" title="기독서가클럽" xmlUrl="https://anchor.fm/s/10b7b490c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1851944226"/>
+      <outline type="rss" text="발굴독서단" title="발굴독서단" xmlUrl="https://anchor.fm/s/10864fefc/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1829461861"/>
+      <outline type="rss" text="책 읽는 사이 : 투어스에게 닿기를" title="책 읽는 사이 : 투어스에게 닿기를" xmlUrl="https://anchor.fm/s/112d3b298/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1896782609"/>
+    </outline>
+    <outline text="음악" title="음악">
+      <outline type="rss" text="우울한 빵집옆 음반가게 (Melancholy, Bakery &amp; Vinyl)" title="우울한 빵집옆 음반가게 (Melancholy, Bakery &amp; Vinyl)" xmlUrl="https://feed.podbean.com/artshaker/feed.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1629562341"/>
+      <outline type="rss" text="[KBS] 박명수의 라디오쇼" title="[KBS] 박명수의 라디오쇼" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/R2014-0355-kbs-parkmyungsooradio" htmlUrl="https://podcasts.apple.com/kr/podcast/id958830422"/>
+      <outline type="rss" text="배철수의 음악캠프" title="배철수의 음악캠프" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000588100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id639907901"/>
+      <outline type="rss" text="김이나의 별이 빛나는 밤에" title="김이나의 별이 빛나는 밤에" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000672100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id401549259"/>
+      <outline type="rss" text="FM영화음악 김세윤입니다" title="FM영화음악 김세윤입니다" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1003725100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1370234397"/>
+      <outline type="rss" text="와우산TV" title="와우산TV" xmlUrl="https://anchor.fm/s/10348dee8/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1807045747"/>
+      <outline type="rss" text="[KBS] 조정식의 FM대행진" title="[KBS] 조정식의 FM대행진" xmlUrl="https://static.api.kbs.co.kr/mediafactory/v1/podcast/rss/sikfm" htmlUrl="https://podcasts.apple.com/kr/podcast/id1728552719"/>
+      <outline type="rss" text="NCT의 night night!" title="NCT의 night night!" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/V2000010285.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1215553858"/>
+      <outline type="rss" text="정은임의 FM영화음악 팟캐스트" title="정은임의 FM영화음악 팟캐스트" xmlUrl="https://feeds.feedburner.com/jei_podcast" htmlUrl="https://podcasts.apple.com/kr/podcast/id409716345"/>
+      <outline type="rss" text="FM 음악도시(종영)" title="FM 음악도시(종영)" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1002600100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id442838670"/>
+      <outline type="rss" text="완벽한 하루 이상순입니다" title="완벽한 하루 이상순입니다" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1006625100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1778144832"/>
+      <outline type="rss" text="오늘아침 윤상입니다" title="오늘아침 윤상입니다" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000576100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id384011419"/>
+      <outline type="rss" text="딘딘의 뮤직하이" title="딘딘의 뮤직하이" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/22000011911.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1531648729"/>
+      <outline type="rss" text="굿모닝FM '세계문학전집' (종영)" title="굿모닝FM '세계문학전집' (종영)" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1003282100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1072630701"/>
+      <outline type="rss" text="안녕하세요 이문세입니다" title="안녕하세요 이문세입니다" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1006464100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1750147068"/>
+      <outline type="rss" text="[KBS] 폴킴의 가요광장" title="[KBS] 폴킴의 가요광장" xmlUrl="https://static.api.kbs.co.kr/mediafactory/v1/podcast/rss/paulgayo" htmlUrl="https://podcasts.apple.com/kr/podcast/id1896551150"/>
+      <outline type="rss" text="웬디의 영스트리트" title="웬디의 영스트리트" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/22000012201.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1491873348"/>
+      <outline type="rss" text="[KBS] 이현우의 음악앨범" title="[KBS] 이현우의 음악앨범" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/R2007-0069-album" htmlUrl="https://podcasts.apple.com/kr/podcast/id1530144488"/>
+      <outline type="rss" text="[종영] 데이식스의 키스 더 라디오" title="[종영] 데이식스의 키스 더 라디오" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/kissk" htmlUrl="https://podcasts.apple.com/kr/podcast/id1541765805"/>
+      <outline type="rss" text="[KBS] 오마이걸 효정의 볼륨을 높여요" title="[KBS] 오마이걸 효정의 볼륨을 높여요" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/shvolume" htmlUrl="https://podcasts.apple.com/kr/podcast/id1593126745"/>
+      <outline type="rss" text="12시엔 주현영" title="12시엔 주현영" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/22000015165.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1761477906"/>
+      <outline type="rss" text="[KBS] 한해의 키스더라디오" title="[KBS] 한해의 키스더라디오" xmlUrl="https://static.api.kbs.co.kr/mediafactory/v1/podcast/rss/hanhaekiss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1825287491"/>
+      <outline type="rss" text="6시 저녁바람 김창완입니다" title="6시 저녁바람 김창완입니다" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/22000015142.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1758880700"/>
+      <outline type="rss" text="아름다운 이 아침, 봉태규입니다" title="아름다운 이 아침, 봉태규입니다" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/22000014741.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1743326175"/>
+      <outline type="rss" text="이동진의 그럼에도 불구하고" title="이동진의 그럼에도 불구하고" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/V2000002743.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id862804124"/>
+      <outline type="rss" text="이주연의 영화음악 (종영)" title="이주연의 영화음악 (종영)" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000580100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id413616422"/>
+      <outline type="rss" text="황제성의 황제파워" title="황제성의 황제파워" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/22000012849.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1690719484"/>
+      <outline type="rss" text="박소현의 러브게임" title="박소현의 러브게임" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V0000336099.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id455649663"/>
+      <outline type="rss" text="뮤직 매거진 뮤브" title="뮤직 매거진 뮤브" xmlUrl="https://anchor.fm/s/d853970/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1699827199"/>
+      <outline type="rss" text="신혜성의 음악 오디세이" title="신혜성의 음악 오디세이" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V2000011285.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1466041825"/>
+      <outline type="rss" text="오늘도 당신 편 김준상입니다" title="오늘도 당신 편 김준상입니다" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1006857100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1855757669"/>
+      <outline type="rss" text="[종영] 이은지의 가요광장" title="[종영] 이은지의 가요광장" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/R2019-0077-eunjigayo" htmlUrl="https://podcasts.apple.com/kr/podcast/id1530144328"/>
+      <outline type="rss" text="수영로교회 팟케스트" title="수영로교회 팟케스트" xmlUrl="https://www.sooyoungro.org/hompi/podcast.jsp" htmlUrl="https://podcasts.apple.com/kr/podcast/id475181426"/>
+      <outline type="rss" text="배순탁, 생선의 '하라는 음악은 안 하고' (종영)" title="배순탁, 생선의 '하라는 음악은 안 하고' (종영)" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1003306100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1072623812"/>
+      <outline type="rss" text="기분좋은 밤" title="기분좋은 밤" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/V0000336101.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1077657873"/>
+      <outline type="rss" text="스포왕 고영배" title="스포왕 고영배" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1005429100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1784423585"/>
+      <outline type="rss" text="세상을 여는 아침 이영은입니다" title="세상을 여는 아침 이영은입니다" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000575100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id389707557"/>
+      <outline type="rss" text="애프터 클럽" title="애프터 클럽" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/V0000376639.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id643583654"/>
+      <outline type="rss" text="[종영] 몬스타엑스 I.M의 키스 더 라디오" title="[종영] 몬스타엑스 I.M의 키스 더 라디오" xmlUrl="https://static.api.kbs.co.kr/mediafactory/v1/podcast/rss/iamkiss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1755063934"/>
+      <outline type="rss" text="푸른밤, 옥상달빛입니다(종영)" title="푸른밤, 옥상달빛입니다(종영)" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000578100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id389708106"/>
+      <outline type="rss" text="그대의 오후, 정엽입니다" title="그대의 오후, 정엽입니다" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/22000014305.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1712602688"/>
+      <outline type="rss" text="파워타임" title="파워타임" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V0000010346.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id419024751"/>
+      <outline type="rss" text="전진희의 음악일기" title="전진희의 음악일기" xmlUrl="https://rss.libsyn.com/shows/133889/destinations/822269.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id499793938"/>
+      <outline type="rss" text="신혜림의 골든디스크" title="신혜림의 골든디스크" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1006292100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1717545880"/>
+      <outline type="rss" text="예술할짝" title="예술할짝" xmlUrl="https://anchor.fm/s/10cd883c8/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1861481157"/>
+      <outline type="rss" text="제로베이스원의 친한친구" title="제로베이스원의 친한친구" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1005604100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1616603666"/>
+      <outline type="rss" text="이인권의 펀펀투데이" title="이인권의 펀펀투데이" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/22000014184.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1703520104"/>
+      <outline type="rss" text="장기하의 대단한 라디오" title="장기하의 대단한 라디오" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/V0000363536.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id524563594"/>
+      <outline type="rss" text="음악긴급대출" title="음악긴급대출" xmlUrl="https://anchor.fm/s/11081c994/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1887089270"/>
+      <outline type="rss" text="[종영] 비투비의 키스 더 라디오" title="[종영] 비투비의 키스 더 라디오" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/kissb" htmlUrl="https://podcasts.apple.com/kr/podcast/id1593127652"/>
+      <outline type="rss" text="K의 즐거운 사생활 (종영)" title="K의 즐거운 사생활 (종영)" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1002776100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id573429883"/>
+    </outline>
+    <outline text="TV·영화" title="TV·영화">
+      <outline type="rss" text="씨네타운 나인틴 - 풍문으로 듣는 방송" title="씨네타운 나인틴 - 풍문으로 듣는 방송" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V0000365040.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id528515330"/>
+      <outline type="rss" text="라플위클리 TALK" title="라플위클리 TALK" xmlUrl="https://anchor.fm/s/109729b4c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1853454335"/>
+      <outline type="rss" text="김혜리의 필름클럽" title="김혜리의 필름클럽" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/V2000010143.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1188513056"/>
+      <outline type="rss" text="심야괴담회(종영)" title="심야괴담회(종영)" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1005400100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1585114001"/>
+      <outline type="rss" text="씨네타운 39" title="씨네타운 39" xmlUrl="https://anchor.fm/s/e3b10b50/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1761024959"/>
+      <outline type="rss" text="요봄난봄 - 요즘 뭐 봄? 난 이거 봄!" title="요봄난봄 - 요즘 뭐 봄? 난 이거 봄!" xmlUrl="https://anchor.fm/s/f68fcb30/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1747840931"/>
+      <outline type="rss" text="반지하 영화관" title="반지하 영화관" xmlUrl="https://anchor.fm/s/1008075f4/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1787572946"/>
+      <outline type="rss" text="차이나는 클라스, 일요일 10시 30분" title="차이나는 클라스, 일요일 10시 30분" xmlUrl="https://svc.jtbc.co.kr/api/TV/data/rss/JTBC_jtbclecture_AOD_Podcast.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1280865643"/>
+      <outline type="rss" text="박하선의 씨네타운" title="박하선의 씨네타운" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/22000011955.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1054868840"/>
+      <outline type="rss" text="나이트 시네마" title="나이트 시네마" xmlUrl="https://anchor.fm/s/a744c3a0/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1608322136"/>
+      <outline type="rss" text="썰전" title="썰전" xmlUrl="https://svc.jtbc.co.kr/api/Tv/data/rss/JTBC_ssulzun_AOD_Podcast.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1012855258"/>
+      <outline type="rss" text="라플위클리 HOT &amp; NEW" title="라플위클리 HOT &amp; NEW" xmlUrl="https://anchor.fm/s/10ff85164/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1883849977"/>
+      <outline type="rss" text="주간영화보고" title="주간영화보고" xmlUrl="https://anchor.fm/s/b435a8cc/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1302097577"/>
+      <outline type="rss" text="이야기가 필요해" title="이야기가 필요해" xmlUrl="https://anchor.fm/s/10e004b50/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1870055178"/>
+      <outline type="rss" text="무비랜드 라디오" title="무비랜드 라디오" xmlUrl="https://anchor.fm/s/ef8d09c4/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1723745200"/>
+      <outline type="rss" text="김제동의 톡투유2" title="김제동의 톡투유2" xmlUrl="https://svc.jtbc.co.kr/api/Tv/data/rss/JTBC_jdohappy_AOD_Podcast.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1394397264"/>
+      <outline type="rss" text="마녀사냥" title="마녀사냥" xmlUrl="https://svc.jtbc.co.kr/api/Tv/data/rss/JTBC_witch_AOD_Podcast.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id993096166"/>
+    </outline>
+    <outline text="종교·영성" title="종교·영성">
+      <outline type="rss" text="법륜스님의 즉문즉설" title="법륜스님의 즉문즉설" xmlUrl="https://rss.libsyn.com/shows/34389/destinations/81802.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id477024998"/>
+      <outline type="rss" text="김양재 목사의 큐티노트 (극동방송)" title="김양재 목사의 큐티노트 (극동방송)" xmlUrl="https://feed.podbean.com/qtnote/feed.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1439659532"/>
+      <outline type="rss" text="분당우리교회 주일설교" title="분당우리교회 주일설교" xmlUrl="https://anchor.fm/s/107528688/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1567207330"/>
+      <outline type="rss" text="베이직교회 Sermon" title="베이직교회 Sermon" xmlUrl="https://feeds.soundcloud.com/users/soundcloud:users:78879332/sounds.rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1091061080"/>
+      <outline type="rss" text="세계복음화강단 주간전체메시지" title="세계복음화강단 주간전체메시지" xmlUrl="https://m.rutc.tv/podcast/podcast_ryu.php" htmlUrl="https://podcasts.apple.com/kr/podcast/id902215225"/>
+      <outline type="rss" text="미스테리 곡" title="미스테리 곡" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/V2000009779.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1145668320"/>
+      <outline type="rss" text="수영로교회 설교(정필도 원로목사)" title="수영로교회 설교(정필도 원로목사)" xmlUrl="https://www.sooyoungro.org/hompi/pod_junglist.jsp" htmlUrl="https://podcasts.apple.com/kr/podcast/id477650534"/>
+      <outline type="rss" text="24시간 찬양방송-와우씨씨엠" title="24시간 찬양방송-와우씨씨엠" xmlUrl="http://wowccm.net/podcast/pod_wowccm.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id386270611"/>
+      <outline type="rss" text="새로운교회 한홍 목사 설교 (NEW)" title="새로운교회 한홍 목사 설교 (NEW)" xmlUrl="http://old.saeroun.tv/saeroun/podcast/podcast_saeroun_hh.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1450220372"/>
+      <outline type="rss" text="새롭게 하소서" title="새롭게 하소서" xmlUrl="https://www.omnycontent.com/d/playlist/53ac8cb6-b299-4f93-8280-af50012ddab0/43abf544-b4d0-473a-9200-af56000e10fb/982549af-908b-412a-aeb0-af56000e1109/podcast.rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id432279497"/>
+      <outline type="rss" text="괴담속으로" title="괴담속으로" xmlUrl="http://wizard2.sbs.co.kr/w3/podcast/22000013764.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1692271192"/>
+      <outline type="rss" text="오늘의 강론" title="오늘의 강론" xmlUrl="https://podcast.cpbc.co.kr/gospel/feed.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id839307508"/>
+      <outline type="rss" text="만나교회 팟캐스트" title="만나교회 팟캐스트" xmlUrl="https://feeds.feedburner.com/manna24365" htmlUrl="https://podcasts.apple.com/kr/podcast/id1545810219"/>
+      <outline type="rss" text="열방교회 Zoe Ministry" title="열방교회 Zoe Ministry" xmlUrl="https://feeds.soundcloud.com/users/soundcloud:users:378532946/sounds.rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1332442728"/>
+      <outline type="rss" text="잘잘법 : 잘 믿고 잘 사는 법" title="잘잘법 : 잘 믿고 잘 사는 법" xmlUrl="https://www.omnycontent.com/d/playlist/53ac8cb6-b299-4f93-8280-af50012ddab0/2efa60bf-f9e6-4479-af85-af56000e125a/81bd7330-c537-458c-b3f0-af56000e1272/podcast.rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1516445793"/>
+      <outline type="rss" text="분당우리교회 최근설교" title="분당우리교회 최근설교" xmlUrl="https://anchor.fm/s/107528c64/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1567208075"/>
+      <outline type="rss" text="우리들교회 주일설교 (김양재 목사)" title="우리들교회 주일설교 (김양재 목사)" xmlUrl="https://feed.podbean.com/wooridlesermon/feed.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id403505378"/>
+      <outline type="rss" text="임마누엘 주일1부 - RUTCTV" title="임마누엘 주일1부 - RUTCTV" xmlUrl="https://m.rutc.tv/podcast/podcast.php?category=RA020101" htmlUrl="https://podcasts.apple.com/kr/podcast/id1365316070"/>
+      <outline type="rss" text="가스펠인(人) 말씀묵상" title="가스펠인(人) 말씀묵상" xmlUrl="https://rss.buzzsprout.com/2601879.rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1883757348"/>
+      <outline type="rss" text="새문안교회 주일설교" title="새문안교회 주일설교" xmlUrl="https://www.saemoonan.org/rss/default.aspx" htmlUrl="https://podcasts.apple.com/kr/podcast/id1148838408"/>
+      <outline type="rss" text="용화선원 - 송담스님 법문" title="용화선원 - 송담스님 법문" xmlUrl="http://yonghwasunwon.cafe24.com/rss/sdcast.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id737271917"/>
+      <outline type="rss" text="하늘영광교회 주일 설교" title="하늘영광교회 주일 설교" xmlUrl="http://gloryofgodchurch.synology.me/www/glory_cast_sunday.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id870390977"/>
+      <outline type="rss" text="강신모 신부의 간추린 가톨릭 교회 교리서" title="강신모 신부의 간추린 가톨릭 교회 교리서" xmlUrl="http://podcast.ucatholic.or.kr/data/catholic_gyori/catholic_gyori.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id654645076"/>
+      <outline type="rss" text="Heart and Seoul 복음방송 - 주 안에 하나" title="Heart and Seoul 복음방송 - 주 안에 하나" xmlUrl="http://www.heartandseoul.org/radio/podcast_ko.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id479807508"/>
+      <outline type="rss" text="매일 기도와 성경읽기" title="매일 기도와 성경읽기" xmlUrl="https://anchor.fm/s/10d133a40/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1863328873"/>
+      <outline type="rss" text="선한목자교회 주일설교" title="선한목자교회 주일설교" xmlUrl="http://121.125.75.93/DATA/movie/podcast/list.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id449492923"/>
+      <outline type="rss" text="100주년기념교회 주일설교" title="100주년기념교회 주일설교" xmlUrl="http://feeds.feedburner.com/100church" htmlUrl="https://podcasts.apple.com/kr/podcast/id1082949078"/>
+    </outline>
+    <outline text="건강" title="건강">
+      <outline type="rss" text="숙면과 집중을 위한 백색소음 | 자연의 소리 ASMR" title="숙면과 집중을 위한 백색소음 | 자연의 소리 ASMR" xmlUrl="https://feeds.acast.com/public/shows/64e785e3565c27001264a7d0" htmlUrl="https://podcasts.apple.com/kr/podcast/id1704192453"/>
+      <outline type="rss" text="나는 의사다" title="나는 의사다" xmlUrl="https://anchor.fm/s/984949fc/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id492503630"/>
+      <outline type="rss" text="[KBS] 건강 365" title="[KBS] 건강 365" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/R2003-0920-health365" htmlUrl="https://podcasts.apple.com/kr/podcast/id694562533"/>
+      <outline type="rss" text="리뷰자들" title="리뷰자들" xmlUrl="https://anchor.fm/s/617a6adc/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1568628934"/>
+      <outline type="rss" text="건강한 아침 김초롱입니다(종영)" title="건강한 아침 김초롱입니다(종영)" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1002588100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id437788037"/>
+      <outline type="rss" text="안야설 - 안 야한 음담패설" title="안야설 - 안 야한 음담패설" xmlUrl="https://anchor.fm/s/113e1bb1c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id6796766783"/>
+      <outline type="rss" text="UNTACT" title="UNTACT" xmlUrl="https://anchor.fm/s/623d2158/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1567841217"/>
+      <outline type="rss" text="여행의 맛 '박찬일의 맛'" title="여행의 맛 '박찬일의 맛'" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1003280100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1072631238"/>
+      <outline type="rss" text="레즈 셰어하우스" title="레즈 셰어하우스" xmlUrl="https://anchor.fm/s/e710fe04/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1705138377"/>
+      <outline type="rss" text="아몬드클럽 AMONDCLUB" title="아몬드클럽 AMONDCLUB" xmlUrl="https://anchor.fm/s/f28546dc/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1732223309"/>
+    </outline>
+    <outline text="스포츠" title="스포츠">
+      <outline type="rss" text="[KBS] 스포츠 스포츠" title="[KBS] 스포츠 스포츠" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/R2013-0085-kbssports" htmlUrl="https://podcasts.apple.com/kr/podcast/id694579616"/>
+      <outline type="rss" text="위클리 파이트 클럽" title="위클리 파이트 클럽" xmlUrl="https://wizard2.sbs.co.kr/w3/podcast/22000012180.xml" htmlUrl="https://podcasts.apple.com/kr/podcast/id1573708905"/>
+    </outline>
+    <outline text="취미·게임" title="취미·게임">
+      <outline type="rss" text="권용주, 강다솜의 차카차카" title="권용주, 강다솜의 차카차카" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1003844100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1441925491"/>
+      <outline type="rss" text="하나블리ASMR" title="하나블리ASMR" xmlUrl="https://anchor.fm/s/9733286c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1523787210"/>
+      <outline type="rss" text="딴들" title="딴들" xmlUrl="https://anchor.fm/s/115ac41ec/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id6798118939"/>
+      <outline type="rss" text="탈덕한 그대들을 위한 헌정방송, 후라이" title="탈덕한 그대들을 위한 헌정방송, 후라이" xmlUrl="https://anchor.fm/s/9eb68a5c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1629304469"/>
+      <outline type="rss" text="오타쿠 문예회관" title="오타쿠 문예회관" xmlUrl="https://anchor.fm/s/10d9b47f0/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1870446811"/>
+      <outline type="rss" text="책을 듣다 (종영)" title="책을 듣다 (종영)" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1004763100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1482601724"/>
+      <outline type="rss" text="현대진행형" title="현대진행형" xmlUrl="https://anchor.fm/s/10ab97584/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1852701391"/>
+      <outline type="rss" text="서가수 하작가의 술안주" title="서가수 하작가의 술안주" xmlUrl="https://anchor.fm/s/f35e579c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1769864102"/>
+      <outline type="rss" text="임시회의실" title="임시회의실" xmlUrl="https://anchor.fm/s/f5e0a22c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1750471109"/>
+    </outline>
+    <outline text="가족·키즈" title="가족·키즈">
+      <outline type="rss" text="여성시대 양희은, 김일중입니다" title="여성시대 양희은, 김일중입니다" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1000630100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1255423711"/>
+      <outline type="rss" text="단필충 (단결필승충성)" title="단필충 (단결필승충성)" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1004779100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1481941651"/>
+      <outline type="rss" text="꿈나라선장" title="꿈나라선장" xmlUrl="https://anchor.fm/s/ff4af2cc/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1794252164"/>
+      <outline type="rss" text="티르와 코코의 퐁당사각 모험 동화 : 마음이 자라는 오디오북" title="티르와 코코의 퐁당사각 모험 동화 : 마음이 자라는 오디오북" xmlUrl="https://anchor.fm/s/1123aee64/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1896301584"/>
+      <outline type="rss" text="welovebaby 팟캐스트" title="welovebaby 팟캐스트" xmlUrl="https://api.substack.com/feed/podcast/9148292.rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1896780523"/>
+      <outline type="rss" text="LuBru Kids: 잠자리 동화와 수면 동화" title="LuBru Kids: 잠자리 동화와 수면 동화" xmlUrl="https://anchor.fm/s/11a04f770/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id6836397822"/>
+      <outline type="rss" text="外国小朋友说中文 Foreign children speak Chinese 중국어로 말하는 외국인 아이들" title="外国小朋友说中文 Foreign children speak Chinese 중국어로 말하는 외국인 아이들" xmlUrl="https://feed.firstory.me/rss/user/cla2d542g00wd01vsfyoicsa2" htmlUrl="https://podcasts.apple.com/kr/podcast/id1608615344"/>
+    </outline>
+    <outline text="역사·범죄" title="역사·범죄">
+      <outline type="rss" text="디바제시카 토요미스테리" title="디바제시카 토요미스테리" xmlUrl="https://anchor.fm/s/98cdbaac/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1546040768"/>
+      <outline type="rss" text="썬킴의 한국사 완전정복" title="썬킴의 한국사 완전정복" xmlUrl="https://anchor.fm/s/c05919e0/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1662432339"/>
+      <outline type="rss" text="[KBS] 다큐멘터리 역사를 찾아서" title="[KBS] 다큐멘터리 역사를 찾아서" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/R2010-0090-history" htmlUrl="https://podcasts.apple.com/kr/podcast/id700584514"/>
+      <outline type="rss" text="기담 :이상하고 신비한 이야기" title="기담 :이상하고 신비한 이야기" xmlUrl="https://anchor.fm/s/98ce15b0/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1565918281"/>
+      <outline type="rss" text="왓섭! 공포라디오" title="왓섭! 공포라디오" xmlUrl="https://anchor.fm/s/c7f13e44/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1668012742"/>
+      <outline type="rss" text="딩모니의 오디오 극장" title="딩모니의 오디오 극장" xmlUrl="https://anchor.fm/s/4abb395c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1561313697"/>
+      <outline type="rss" text="꺼림칙한 이야기 괴곰" title="꺼림칙한 이야기 괴곰" xmlUrl="https://anchor.fm/s/b12c1da0/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1640500105"/>
+      <outline type="rss" text="MBC 라디오 다큐멘터리 드라마 한국경제 오디세이 (종영)" title="MBC 라디오 다큐멘터리 드라마 한국경제 오디세이 (종영)" xmlUrl="https://minicast.imbc.com/PodCast/pod.aspx?code=1003525100000100000" htmlUrl="https://podcasts.apple.com/kr/podcast/id1255335964"/>
+      <outline type="rss" text="느린 밤 잠드는 이야기" title="느린 밤 잠드는 이야기" xmlUrl="https://anchor.fm/s/10fa2ca78/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1881203953"/>
+    </outline>
+    <outline text="소설·드라마" title="소설·드라마">
+      <outline type="rss" text="공포라디오 하조" title="공포라디오 하조" xmlUrl="https://anchor.fm/s/98cde734/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1550554393"/>
+      <outline type="rss" text="고전맛집" title="고전맛집" xmlUrl="https://anchor.fm/s/10235eeec/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1801827446"/>
+      <outline type="rss" text="[종영] 와이파이 한국인 (와이파이 삼국지 후속)" title="[종영] 와이파이 한국인 (와이파이 삼국지 후속)" xmlUrl="https://api.kbs.co.kr/mediafactory/v1/podcast/rss/R2020-0150-wifikorean" htmlUrl="https://podcasts.apple.com/kr/podcast/id1515440263"/>
+      <outline type="rss" text="개개툰" title="개개툰" xmlUrl="https://anchor.fm/s/98ce316c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1556369675"/>
+      <outline type="rss" text="귀문프로젝트" title="귀문프로젝트" xmlUrl="https://anchor.fm/s/f0f141f4/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1896289542"/>
+      <outline type="rss" text="사황귀환" title="사황귀환" xmlUrl="https://anchor.fm/s/115182200/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id6792533907"/>
+      <outline type="rss" text="막장썰장" title="막장썰장" xmlUrl="https://anchor.fm/s/1176bcb74/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id6813476170"/>
+      <outline type="rss" text="마담셜록 Madame Sherlock" title="마담셜록 Madame Sherlock" xmlUrl="https://static.api.kbs.co.kr/mediafactory/v1/podcast/rss/sherlock" htmlUrl="https://podcasts.apple.com/kr/podcast/id1852955727"/>
+      <outline type="rss" text="화령의 가람" title="화령의 가람" xmlUrl="https://anchor.fm/s/faaf9b14/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1881905578"/>
+      <outline type="rss" text="오디오테일 : 무료 고품질 오디오드라마" title="오디오테일 : 무료 고품질 오디오드라마" xmlUrl="https://anchor.fm/s/10e570c4c/podcast/rss" htmlUrl="https://podcasts.apple.com/kr/podcast/id1873510167"/>
+    </outline>
+  </body>
+</opml>

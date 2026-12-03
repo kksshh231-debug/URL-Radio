@@ -98,6 +98,7 @@ import com.jamal2367.urlradio.ui.dialogs.FolderDeleteDialog
 import com.jamal2367.urlradio.ui.dialogs.FolderManagerDialog
 import com.jamal2367.urlradio.ui.player.PlayerPane
 import com.jamal2367.urlradio.ui.podcasts.FeedError
+import com.jamal2367.urlradio.ui.podcasts.OpmlImportProgress
 import com.jamal2367.urlradio.ui.podcasts.PodcastDetailScreen
 import com.jamal2367.urlradio.ui.podcasts.PodcastLibraryScreen
 import com.jamal2367.urlradio.ui.podcasts.PodcastNowPlaying
@@ -144,6 +145,8 @@ data class AppState(
     val podcastLibrary: PodcastLibrary,
     val podcastProgress: Map<String, EpisodeProgress>,
     val refreshingPodcasts: Set<String>,
+    /** Non-null while an OPML file is being read into the library. */
+    val podcastImportProgress: OpmlImportProgress?,
     /** The podcast and episode the player holds, for the player UI; null while a station plays. */
     val currentPodcast: Podcast?,
     val currentEpisode: PodcastEpisode?,
@@ -189,6 +192,8 @@ data class PodcastActions(
     val onRefreshAll: () -> Unit,
     val onRemove: (String) -> Unit,
     val onToggleEpisode: (Podcast, PodcastEpisode) -> Unit,
+    /** Opens the file picker for an OPML subscription list. */
+    val onImportOpml: () -> Unit,
     /** Pauses or resumes what the player holds - the episode the player UI is showing. */
     val onTogglePlayback: () -> Unit,
     val onSeekTo: (Long) -> Unit,
@@ -594,6 +599,7 @@ private fun ContentPane(
             podcasts = state.podcastLibrary.podcasts,
             progress = state.podcastProgress,
             refreshing = state.refreshingPodcasts,
+            importProgress = state.podcastImportProgress,
             playingEpisodeId = playingEpisodeId,
             isPlaying = state.playback.isPlaying,
             contentPadding = listPadding,
@@ -603,6 +609,7 @@ private fun ContentPane(
             onRefreshAll = actions.podcasts.onRefreshAll,
             onRemove = { removed -> actions.podcasts.onRemove(removed.uuid) },
             onSubmitFeed = actions.podcasts.onAddFeed,
+            onImportOpml = actions.podcasts.onImportOpml,
             onOpenRadio = onOpenRadio,
             onOpenSettings = onOpenSettings,
         )

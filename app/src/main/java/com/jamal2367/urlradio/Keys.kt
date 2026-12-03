@@ -137,6 +137,14 @@ object Keys {
     val MIME_TYPES_IMAGE = arrayOf("image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp")
     val MIME_TYPES_FAVICON = arrayOf("image/x-icon", "image/vnd.microsoft.icon")
     val MIME_TYPES_ZIP = arrayOf("application/zip", "application/x-zip-compressed", "multipart/x-zip")
+    // OPML is reported many ways: as its own type, as plain XML, or as an unnamed stream
+    val MIME_TYPES_OPML = arrayOf(
+        "text/x-opml",
+        "application/xml",
+        "text/xml",
+        "application/octet-stream",
+        "text/plain",
+    )
 
     // folder names
     const val FOLDER_COLLECTION: String = "collection"

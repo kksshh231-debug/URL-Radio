@@ -215,4 +215,15 @@
     <string name="snackbar_podcast_added">구독 추가: %1$s</string>
     <string name="snackbar_podcast_removed">구독 취소: %1$s</string>
     <string name="snackbar_podcast_refresh_failed">%1$s 를(을) 읽지 못했습니다</string>
+    <string name="snackbar_podcast_refresh_many_failed">피드 %1$d개를 읽지 못했습니다</string>
+    <string name="podcast_opml_import">OPML 파일 가져오기</string>
+    <string name="dialog_podcast_opml_message">다른 팟캐스트 앱에서 옮겨 오시나요? 그 앱에서 내보낸 .opml 파일을 고르면 담긴 피드를 한 번에 구독합니다.</string>
+    <string name="podcast_opml_import_progress">팟캐스트 가져오는 중… %1$d/%2$d</string>
+    <string name="podcast_opml_import_progress_detail">%1$d개 추가 · %2$d개 건너뜀 · %3$d개 실패</string>
+    <string name="snackbar_podcast_opml_imported">OPML 가져오기 완료: %1$d개 추가, %2$d개 건너뜀, %3$d개 실패</string>
+    <string name="snackbar_podcast_opml_not_xml">파일을 읽지 못했습니다. OPML 파일을 골라 주세요.</string>
+    <string name="snackbar_podcast_opml_not_opml">OPML 구독 목록 파일이 아닙니다.</string>
+    <string name="snackbar_podcast_opml_empty">이 파일에는 팟캐스트 피드 주소가 없습니다.</string>
+    <string name="pref_opml_import_title">팟캐스트 OPML 가져오기</string>
+    <string name="pref_opml_import_summary">다른 팟캐스트 앱에서 내보낸 OPML 구독 목록으로 한 번에 구독합니다.</string>
 </resources>

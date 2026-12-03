@@ -43,6 +43,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -94,6 +95,7 @@ fun PodcastLibraryScreen(
     podcasts: List<Podcast>,
     progress: Map<String, EpisodeProgress>,
     refreshing: Set<String>,
+    importProgress: OpmlImportProgress?,
     playingEpisodeId: String,
     isPlaying: Boolean,
     contentPadding: PaddingValues,
@@ -103,6 +105,7 @@ fun PodcastLibraryScreen(
     onRefreshAll: () -> Unit,
     onRemove: (Podcast) -> Unit,
     onSubmitFeed: suspend (String) -> FeedError?,
+    onImportOpml: () -> Unit,
     onOpenRadio: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -142,12 +145,20 @@ fun PodcastLibraryScreen(
                 if (podcasts.isNotEmpty()) {
                     OutlinedButton(
                         onClick = onRefreshAll,
-                        enabled = refreshing.size < podcasts.size,
+                        enabled = refreshing.isEmpty() && importProgress == null,
                         modifier = Modifier.height(AppHeaderSpec.ControlHeight),
                     ) {
                         Text(stringResource(R.string.podcast_refresh_all))
                     }
                 }
+            }
+        }
+
+        // An OPML file can hold a few hundred feeds; this is where their arrival shows
+        // instead of a screen that looks frozen for a couple of minutes.
+        importProgress?.let { running ->
+            item(key = "opml-import") {
+                OpmlImportRow(running)
             }
         }
 
@@ -178,6 +189,7 @@ fun PodcastLibraryScreen(
     if (showAddFeed) {
         AddFeedDialog(
             onSubmit = onSubmitFeed,
+            onImportOpml = onImportOpml,
             onDismiss = { showAddFeed = false },
         )
     }
@@ -189,6 +201,49 @@ fun PodcastLibraryScreen(
             onConfirm = { onRemove(podcast) },
             onDismiss = { pendingRemove = null },
         )
+    }
+}
+
+@Composable
+private fun OpmlImportRow(progress: OpmlImportProgress) {
+    val fraction: Float = if (progress.total > 0) {
+        progress.done.toFloat() / progress.total.toFloat()
+    } else {
+        0f
+    }
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 14.dp)) {
+            Text(
+                text = stringResource(
+                    R.string.podcast_opml_import_progress,
+                    progress.done,
+                    progress.total,
+                ),
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            Text(
+                text = stringResource(
+                    R.string.podcast_opml_import_progress_detail,
+                    progress.added,
+                    progress.skipped,
+                    progress.failed,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+            LinearProgressIndicator(
+                progress = { fraction.coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+            )
+        }
     }
 }
 

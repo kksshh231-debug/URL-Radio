@@ -248,4 +248,15 @@
     <string name="snackbar_podcast_added">Subscribed: %1$s</string>
     <string name="snackbar_podcast_removed">Unsubscribed: %1$s</string>
     <string name="snackbar_podcast_refresh_failed">Could not read %1$s</string>
+    <string name="snackbar_podcast_refresh_many_failed">Could not read %1$d feeds</string>
+    <string name="podcast_opml_import">Import OPML File</string>
+    <string name="dialog_podcast_opml_message">Moving over from another podcast app? Pick the .opml file it exported and every feed in it is subscribed at once.</string>
+    <string name="podcast_opml_import_progress">Importing podcasts… %1$d/%2$d</string>
+    <string name="podcast_opml_import_progress_detail">%1$d added · %2$d skipped · %3$d failed</string>
+    <string name="snackbar_podcast_opml_imported">OPML import finished: %1$d added, %2$d skipped, %3$d failed</string>
+    <string name="snackbar_podcast_opml_not_xml">This file could not be read. Pick an OPML file.</string>
+    <string name="snackbar_podcast_opml_not_opml">This file is not an OPML subscription list.</string>
+    <string name="snackbar_podcast_opml_empty">No podcast feed address was found in this file.</string>
+    <string name="pref_opml_import_title">Import Podcast OPML</string>
+    <string name="pref_opml_import_summary">Add podcasts from an OPML subscription list, as exported by another podcast app.</string>
 </resources>

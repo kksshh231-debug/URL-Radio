@@ -64,6 +64,8 @@ data class SettingsCallbacks(
     val onUpdateStationImages: () -> Unit,
     val onRemoveAllStations: () -> Unit,
     val onImportPlaylist: () -> Unit,
+    /** Opens the file picker for a podcast OPML subscription list. */
+    val onImportOpml: () -> Unit,
     val onExportM3u: () -> Unit,
     val onExportPls: () -> Unit,
     val onBackup: () -> Unit,
@@ -177,6 +179,15 @@ fun SettingsScreen(
                     summary = stringResource(R.string.pref_playlist_import_summary),
                     icon = R.drawable.ic_playlist_add_24dp,
                     onClick = callbacks.onImportPlaylist,
+                )
+                // A subscription list travels as OPML, the same way a station list travels as
+                // M3U - so it sits right next to that import rather than only in the podcast
+                // screen's add dialog.
+                SettingsRow(
+                    title = stringResource(R.string.pref_opml_import_title),
+                    summary = stringResource(R.string.pref_opml_import_summary),
+                    icon = R.drawable.ic_podcast_24dp,
+                    onClick = callbacks.onImportOpml,
                 )
                 SettingsRow(
                     title = stringResource(R.string.pref_station_export_title),

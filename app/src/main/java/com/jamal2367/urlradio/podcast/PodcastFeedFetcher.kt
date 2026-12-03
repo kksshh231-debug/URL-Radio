@@ -49,11 +49,11 @@ object PodcastFeedFetcher {
     }
 
     /** Blocking - call from a background thread. */
-    fun fetch(address: String): Result {
+    fun fetch(address: String, timeoutMs: Int = CONNECTION_TIMEOUT_MS): Result {
         val urlString: String = address.trim()
         if (!isSupportedAddress(urlString)) return Result(error = "Not an http(s) address")
         return try {
-            val connection: HttpURLConnection = openConnection(urlString)
+            val connection: HttpURLConnection = openConnection(urlString, timeoutMs = timeoutMs)
             try {
                 val charset: String = charsetOf(connection.contentType.orEmpty())
                 val bytes: ByteArray = connection.inputStream.use { readCapped(it) }
@@ -80,10 +80,14 @@ object PodcastFeedFetcher {
         }
     }
 
-    private fun openConnection(urlString: String, redirectCount: Int = 0): HttpURLConnection {
+    private fun openConnection(
+        urlString: String,
+        redirectCount: Int = 0,
+        timeoutMs: Int = CONNECTION_TIMEOUT_MS,
+    ): HttpURLConnection {
         val connection: HttpURLConnection = URL(urlString).openConnection() as HttpURLConnection
-        connection.connectTimeout = CONNECTION_TIMEOUT_MS
-        connection.readTimeout = CONNECTION_TIMEOUT_MS
+        connection.connectTimeout = timeoutMs
+        connection.readTimeout = timeoutMs
         // plenty of feed hosts hand a bare client something else entirely
         connection.setRequestProperty(
             "User-Agent",
@@ -104,7 +108,7 @@ object PodcastFeedFetcher {
         if (status in REDIRECT_CODES && location != null) {
             if (redirectCount >= MAX_REDIRECTS) throw IOException("Too many redirects")
             val redirectUrl: String = URL(URL(urlString), location).toString()
-            return openConnection(redirectUrl, redirectCount + 1)
+            return openConnection(redirectUrl, redirectCount + 1, timeoutMs)
         }
         throw IOException("HTTP $status $message".trim())
     }
