@@ -31,12 +31,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -326,7 +325,6 @@ fun UrlRadioApp(
                         state = state,
                         actions = actions,
                         screen = screen,
-                        contentPadding = padding,
                         filter = listFilter,
                         onFilterChange = { listFilter = it },
                         query = stationQuery,
@@ -406,7 +404,6 @@ fun UrlRadioApp(
                         state = state,
                         actions = actions,
                         screen = screen,
-                        contentPadding = padding,
                         filter = listFilter,
                         onFilterChange = { listFilter = it },
                         query = stationQuery,
@@ -537,7 +534,6 @@ private fun ContentPane(
     state: AppState,
     actions: AppActions,
     screen: AppScreen,
-    contentPadding: PaddingValues,
     filter: String,
     onFilterChange: (String) -> Unit,
     query: String,
@@ -569,7 +565,9 @@ private fun ContentPane(
     val listPadding = PaddingValues(
         start = 12.dp,
         end = 12.dp,
-        top = contentPadding.calculateTopPadding() + 8.dp,
+        // No top inset: AppHeader takes the status bar inset and the gap under it itself,
+        // exactly as on the station list, so the two screens start at the same height.
+        top = 0.dp,
         bottom = 30.dp,
     )
     val podcast: Podcast? = state.podcastLibrary.podcast(podcastUuid)
@@ -656,45 +654,49 @@ private fun StationsPane(
         MaterialTheme.colorScheme.primary
     }
 
-    // Add-station and settings flank the filter. The filter itself drops out during
-    // onboarding -- there is nothing to filter yet -- but the two buttons stay, because
-    // adding the first station is the whole point of that screen.
+    // The header is shared with the podcast screen (AppHeader): the switch and the settings
+    // button are in the same place on both, and this screen's own row under it holds the
+    // add button and the filter chips. The filter drops out during onboarding -- there is
+    // nothing to filter yet -- but the add button and settings stay, because adding the first
+    // station is the whole point of that screen.
     val topBar: @Composable (Modifier) -> Unit = { rowModifier ->
-        // The status bar inset is taken once, here, at the top of the header: the window is
-        // edge-to-edge, and this header scrolls as the list's first item, so nothing above it
-        // would keep the radio / podcasts switch off the clock. It used to sit on the filter
-        // row instead, which left the switch itself drawn over the status bar.
-        Column(modifier = rowModifier.statusBarsPadding()) {
-            // Radio / podcasts. Scrolls away with the rest of the header like everything else
-            // here, so a long station list gets the room back.
-            ModeSwitch(
+        // No status bar padding here: AppHeader takes that inset once, for both screens, so
+        // the switch sits at the same height whichever one is showing.
+        Column(modifier = rowModifier) {
+            AppHeader(
                 podcastsSelected = false,
                 onSelectRadio = {},
                 onSelectPodcasts = onOpenPodcasts,
-                accentColor = accentColor,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-            StationsTopBar(
-                folders = state.folders,
-                filter = filter,
-                onSelectFilter = onFilterChange,
-                folderSizes = folderSizes,
-                showFilters = !state.showOnboarding,
-                accentColor = accentColor,
-                onAddStation = actions.onAddStation,
-                onManageFolders = { showFolderManager = true },
                 onOpenSettings = onOpenSettings,
-                // No status bar inset here any more -- the header's own statusBarsPadding()
-                // above is the single source of it, so the two do not add up to a gap above
-                // the switch and then a second one below it.
-                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
-            )
+                accentColor = accentColor,
+            ) {
+                HeaderCircleButton(
+                    icon = R.drawable.ic_add_24dp,
+                    contentDescription = stringResource(R.string.dialog_find_station_title),
+                    onClick = actions.onAddStation,
+                )
+                if (!state.showOnboarding) {
+                    FilterChipRow(
+                        folders = state.folders,
+                        filter = filter,
+                        onSelectFilter = onFilterChange,
+                        folderSizes = folderSizes,
+                        accentColor = accentColor,
+                        onManageFolders = { showFolderManager = true },
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
             // Only worth showing once there is something to search through.
             if (state.stationSearchEnabled && !state.showOnboarding && state.stations.size > 1) {
                 StationSearchField(
                     query = query,
                     onQueryChange = onQueryChange,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                    // The header already leaves AppHeaderSpec.BottomGap below itself; this
+                    // adds the smaller gap the search field wants over a list card.
+                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
                 )
             }
             if (selectedFolder != null && filterStations.isNotEmpty()) {
@@ -758,7 +760,10 @@ private fun StationsPane(
             contentPadding = PaddingValues(
                 start = 12.dp,
                 end = 12.dp,
-                top = 6.dp,
+                // The header carries the status bar inset and the gap under it itself, so the
+                // list adds nothing on top -- the station list starts exactly where the
+                // podcast list does.
+                top = 0.dp,
                 // No room reserved for the player here: the list's container already
                 // stops above it.
                 bottom = 30.dp,
@@ -856,58 +861,6 @@ private fun FolderHeaderBar(
     }
 }
 
-/* The top row: add-station, the filter chips (all, favourites, folders), and settings. */
-@Composable
-private fun StationsTopBar(
-    folders: List<Folder>,
-    filter: String,
-    onSelectFilter: (String) -> Unit,
-    folderSizes: Map<String, Int>,
-    showFilters: Boolean,
-    accentColor: Color,
-    onAddStation: () -> Unit,
-    onManageFolders: () -> Unit,
-    onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    // No horizontal padding of its own: it sits inside the station list now, and the list's
-    // own contentPadding already insets every row -- including this one -- by the same
-    // amount. Adding it here too doubled the margin. The two other places this is used
-    // (onboarding, the empty-favourites message) are not list items, so they supply that
-    // padding themselves through the modifier they pass in.
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        RoundBarButton(
-            icon = R.drawable.ic_add_24dp,
-            contentDescription = stringResource(R.string.dialog_find_station_title),
-            onClick = onAddStation,
-        )
-
-        if (showFilters) {
-            FilterChipRow(
-                folders = folders,
-                filter = filter,
-                onSelectFilter = onSelectFilter,
-                folderSizes = folderSizes,
-                accentColor = accentColor,
-                onManageFolders = onManageFolders,
-                modifier = Modifier.weight(1f),
-            )
-        } else {
-            Spacer(modifier = Modifier.weight(1f))
-        }
-
-        RoundBarButton(
-            icon = R.drawable.ic_settings_24dp,
-            contentDescription = stringResource(R.string.fragment_settings_title),
-            onClick = onOpenSettings,
-        )
-    }
-}
-
 /*
  * The filter above the station list: everything, the favourites, then one chip per folder.
  * It scrolls sideways rather than wrapping - the number of folders is up to the user, and a
@@ -989,7 +942,10 @@ private fun FilterChipItem(
             modifier = Modifier
                 .clip(RoundedCornerShape(24.dp))
                 .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                // Same height as the add button and the settings button beside it, so the
+                // second row is one clean band instead of three slightly different sizes.
+                .height(AppHeaderSpec.ControlHeight)
+                .padding(horizontal = 14.dp),
         ) {
             Text(
                 text = label,
@@ -1051,20 +1007,6 @@ private fun StationSearchField(
             ),
             modifier = Modifier.fillMaxWidth(),
         )
-    }
-}
-
-@Composable
-private fun RoundBarButton(icon: Int, contentDescription: String, onClick: () -> Unit) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 4.dp,
-        modifier = Modifier.size(56.dp),
-    ) {
-        IconButton(onClick = onClick) {
-            Icon(painter = painterResource(icon), contentDescription = contentDescription)
-        }
     }
 }
 

@@ -70,6 +70,8 @@ import com.jamal2367.urlradio.podcast.EpisodeProgress
 import com.jamal2367.urlradio.podcast.Podcast
 import com.jamal2367.urlradio.podcast.PodcastEpisode
 import com.jamal2367.urlradio.podcast.PodcastProgressRules
+import com.jamal2367.urlradio.ui.AppHeader
+import com.jamal2367.urlradio.ui.AppHeaderSpec
 import com.jamal2367.urlradio.ui.ModeSwitch
 import com.jamal2367.urlradio.ui.dialogs.ConfirmDialog
 import java.text.SimpleDateFormat
@@ -113,46 +115,37 @@ fun PodcastLibraryScreen(
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "header") {
-            Column(modifier = Modifier.padding(bottom = 4.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
+            // The same header the radio screen draws: switch on the left, settings at the far
+            // end, and this screen's own controls - add a feed, refresh them all - in the row
+            // under it. Sharing the composable is what keeps the settings button and the
+            // switch at exactly the same place in both screens.
+            AppHeader(
+                podcastsSelected = true,
+                onSelectRadio = onOpenRadio,
+                onSelectPodcasts = {},
+                onOpenSettings = onOpenSettings,
+            ) {
+                FilledTonalButton(
+                    onClick = { showAddFeed = true },
+                    modifier = Modifier.height(AppHeaderSpec.ControlHeight),
                 ) {
-                    ModeSwitch(
-                        podcastsSelected = true,
-                        onSelectRadio = onOpenRadio,
-                        onSelectPodcasts = {},
+                    Icon(
+                        painter = painterResource(R.drawable.ic_add_24dp),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
                     )
-                    Spacer(modifier = Modifier.weight(1f))
-                    RoundIconButton(
-                        icon = R.drawable.ic_settings_24dp,
-                        contentDescription = stringResource(R.string.fragment_settings_title),
-                        onClick = onOpenSettings,
+                    Text(
+                        text = stringResource(R.string.podcast_add_feed),
+                        modifier = Modifier.padding(start = 8.dp),
                     )
                 }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 10.dp),
-                ) {
-                    FilledTonalButton(onClick = { showAddFeed = true }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_add_24dp),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.podcast_add_feed),
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    }
-                    if (podcasts.isNotEmpty()) {
-                        OutlinedButton(
-                            onClick = onRefreshAll,
-                            enabled = refreshing.size < podcasts.size,
-                        ) {
-                            Text(stringResource(R.string.podcast_refresh_all))
-                        }
+                if (podcasts.isNotEmpty()) {
+                    OutlinedButton(
+                        onClick = onRefreshAll,
+                        enabled = refreshing.size < podcasts.size,
+                        modifier = Modifier.height(AppHeaderSpec.ControlHeight),
+                    ) {
+                        Text(stringResource(R.string.podcast_refresh_all))
                     }
                 }
             }
@@ -602,19 +595,6 @@ private fun ThinProgressBar(fraction: Float, modifier: Modifier = Modifier) {
                 .clip(RoundedCornerShape(2.dp))
                 .background(MaterialTheme.colorScheme.primary),
         )
-    }
-}
-
-@Composable
-private fun RoundIconButton(icon: Int, contentDescription: String, onClick: () -> Unit) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.size(48.dp),
-    ) {
-        IconButton(onClick = onClick) {
-            Icon(painter = painterResource(icon), contentDescription = contentDescription)
-        }
     }
 }
 
