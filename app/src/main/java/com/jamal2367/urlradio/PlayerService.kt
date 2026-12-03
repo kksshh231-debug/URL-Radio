@@ -71,6 +71,7 @@ import com.jamal2367.urlradio.helpers.AudioHelper
 import com.jamal2367.urlradio.helpers.CollectionChanges
 import com.jamal2367.urlradio.helpers.CollectionHelper
 import com.jamal2367.urlradio.helpers.FileHelper
+import com.jamal2367.urlradio.helpers.NowPlaying
 import com.jamal2367.urlradio.helpers.PreferencesHelper
 import com.jamal2367.urlradio.podcast.PodcastAudioAddress
 import com.jamal2367.urlradio.podcast.PodcastProgressRepository
@@ -775,6 +776,13 @@ class PlayerService : MediaLibraryService() {
         val stationName: String = player.currentMediaItem?.mediaMetadata?.artist?.toString().orEmpty()
         val metadataString: String = metadata.trim().ifEmpty { stationName.trim() }
         if (metadataString.isEmpty()) return
+        /*
+         * The line the stream sent also goes to the system - the status bar, the notification,
+         * the lock screen, Android Auto. This happens before the repeat check below, because
+         * the history survives a restart: the first title after one is usually the title the
+         * history already ends with, and the item still has to be told about it.
+         */
+        if (metadata.isNotBlank()) publishNowPlayingTitle(metadataString)
         // nothing to do when the stream repeats the entry that is already at the top
         if (metadataHistory.lastOrNull() == metadataString) return
         // remove duplicates
@@ -792,6 +800,34 @@ class PlayerService : MediaLibraryService() {
         // hand the new history to the UI
         broadcastMetadataHistory()
         if (this::metadataHistory.isInitialized && this::player.isInitialized) updateWidgets()
+    }
+
+
+    /*
+     * Gives the playing station's repaired title to the media session, and with it to every
+     * system surface: the status bar (Samsung's now bar), the media notification, the lock
+     * screen, Android Auto, a watch and the car stereo over Bluetooth.
+     *
+     * media3 fills a title the media item does not carry from the ICY block itself, decoded as
+     * UTF-8 and then as ISO-8859-1 - the mojibake a Korean EUC-KR station used to show in the
+     * status bar while the app's own screen was right (see NowPlaying). A title on the item
+     * takes precedence over the block, and replacing the item with one that only differs in
+     * metadata is what media3 has for this: the address stays the same, so ExoPlayer keeps the
+     * source it plays from (Player.canUpdateMediaItem -> yes) and goes on playing without a
+     * rebuffer, while the session announces the new metadata.
+     */
+    private fun publishNowPlayingTitle(title: String) {
+        if (!this::player.isInitialized) return
+        val item: MediaItem = player.currentMediaItem ?: return
+        // a podcast episode carries its own title; an ICY line belongs to a station
+        if (isPodcastMediaId(item.mediaId)) return
+        val updated: MediaItem = NowPlaying.withTitle(item, title) ?: return
+        try {
+            player.replaceMediaItem(player.currentMediaItemIndex, updated)
+        } catch (e: RuntimeException) {
+            // what a listener shows is not worth losing playback over
+            Log.w(tag, "Could not hand the title to the media session: ${e.message}")
+        }
     }
 
 
