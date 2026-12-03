@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -553,7 +554,6 @@ private fun ContentPane(
         StationsPane(
             state = state,
             actions = actions,
-            contentPadding = contentPadding,
             filter = filter,
             onFilterChange = onFilterChange,
             query = query,
@@ -616,7 +616,6 @@ private fun ContentPane(
 private fun StationsPane(
     state: AppState,
     actions: AppActions,
-    contentPadding: PaddingValues,
     filter: String,
     onFilterChange: (String) -> Unit,
     query: String,
@@ -661,7 +660,11 @@ private fun StationsPane(
     // onboarding -- there is nothing to filter yet -- but the two buttons stay, because
     // adding the first station is the whole point of that screen.
     val topBar: @Composable (Modifier) -> Unit = { rowModifier ->
-        Column(modifier = rowModifier) {
+        // The status bar inset is taken once, here, at the top of the header: the window is
+        // edge-to-edge, and this header scrolls as the list's first item, so nothing above it
+        // would keep the radio / podcasts switch off the clock. It used to sit on the filter
+        // row instead, which left the switch itself drawn over the status bar.
+        Column(modifier = rowModifier.statusBarsPadding()) {
             // Radio / podcasts. Scrolls away with the rest of the header like everything else
             // here, so a long station list gets the room back.
             ModeSwitch(
@@ -681,10 +684,10 @@ private fun StationsPane(
                 onAddStation = actions.onAddStation,
                 onManageFolders = { showFolderManager = true },
                 onOpenSettings = onOpenSettings,
-                modifier = Modifier.padding(
-                    top = contentPadding.calculateTopPadding() + 8.dp,
-                    bottom = 4.dp,
-                ),
+                // No status bar inset here any more -- the header's own statusBarsPadding()
+                // above is the single source of it, so the two do not add up to a gap above
+                // the switch and then a second one below it.
+                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
             )
             // Only worth showing once there is something to search through.
             if (state.stationSearchEnabled && !state.showOnboarding && state.stations.size > 1) {
