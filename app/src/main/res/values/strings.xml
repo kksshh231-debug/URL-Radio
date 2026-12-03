@@ -145,6 +145,7 @@
     <string name="snackbar_station_duplicate">This station is a duplicate.</string>
     <string name="snackbar_station_not_valid">Station is not valid.</string>
     <string name="snackbar_updating_station_images">Updating station images.</string>
+    <string name="snackbar_station_images_incomplete">%1$d station images could not be downloaded.</string>
     <string name="snackbar_show">Show</string>
     <string name="snackbar_update_available">is available!</string>
     <string name="snackbar_url_app_home_page" translatable="false">https://github.com/jamal2362/URL-Radio/releases/latest</string>

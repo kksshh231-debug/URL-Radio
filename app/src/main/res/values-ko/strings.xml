@@ -118,6 +118,7 @@
     <string name="snackbar_station_duplicate">이미 있는 방송국입니다.</string>
     <string name="snackbar_station_not_valid">유효하지 않은 방송국입니다.</string>
     <string name="snackbar_updating_station_images">방송국 이미지를 업데이트하는 중입니다.</string>
+    <string name="snackbar_station_images_incomplete">방송국 이미지 %1$d개를 받지 못했습니다.</string>
     <string name="snackbar_show">보기</string>
     <string name="snackbar_update_available">사용 가능!</string>
     <string name="descr_expanded_player_recording_start_button">녹음 시작</string>

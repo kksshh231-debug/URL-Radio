@@ -30,11 +30,19 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
 import java.util.Date
 import java.util.StringTokenizer
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 
 /*
@@ -52,6 +60,26 @@ object DownloadHelper {
     private lateinit var downloadManager: DownloadManager
     private lateinit var activeDownloads: ArrayList<Long>
     private lateinit var modificationDate: Date
+
+    /*
+     * Station images are not asked of DownloadManager any more, and not all at once.
+     *
+     * enqueueDownload handed a whole playlist's logos to DownloadManager in one loop; with the
+     * 150-station list that was 150 requests at the same moment, and the ones from
+     * cdn.inlive.co.kr came back partly missing. Images now go through StationImageFetcher,
+     * a few at a time (ImageDownloadPlan), with one retry - and one gate for the whole app, so
+     * an import's logos and a "refresh all images" still share the same limit.
+     */
+    private val imageGate: Semaphore = Semaphore(ImageDownloadPlan.Concurrency)
+    private val imageScope: CoroutineScope by lazy { CoroutineScope(SupervisorJob() + IO) }
+    /** One collection write at a time: each arriving image saves the collection. */
+    private val imageApplyLock: Mutex = Mutex()
+    /**
+     * Addresses already on their way. A playlist import asks per station, and a dozen stations
+     * can name the same logo (the 세이캐스트 letter badges do): the image is then fetched once
+     * and CollectionHelper sets it on every station that names it.
+     */
+    private val imagesInFlight: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
 
     /* Download station playlists */
@@ -73,8 +101,7 @@ object DownloadHelper {
         // check if station has an image reference
         if (station.remoteImageLocation.isNotEmpty()) {
             CollectionHelper.clearImagesFolder(context, station)
-            val uris: Array<Uri> = Array(1) { station.remoteImageLocation.toUri() }
-            enqueueDownload(context, uris, Keys.FILE_TYPE_IMAGE)
+            fetchStationImages(context, listOf(station.remoteImageLocation))
         }
     }
 
@@ -85,15 +112,81 @@ object DownloadHelper {
         initialize(context)
         // re-download all station images
         PreferencesHelper.saveLastUpdateCollection()
-        val uris: MutableList<Uri> = mutableListOf()
-        collection.stations.forEach { station ->
-            station.radioBrowserStationUuid
-            if (!station.imageManuallySet) {
-                uris.add(station.remoteImageLocation.toUri())
+        val addresses: List<String> = collection.stations
+            .filter { !it.imageManuallySet }
+            .map { it.remoteImageLocation }
+        Log.i(
+            tag,
+            "Updating all station images: ${ImageDownloadPlan.addresses(addresses).size} logo addresses."
+        )
+        fetchStationImages(context, addresses)
+    }
+
+
+    /*
+     * Fetches station logos, a few at a time, and gives each one to the station(s) that name
+     * it. Returns at once; the run continues on its own scope so the calling screen is never
+     * held up by 150 downloads.
+     */
+    private fun fetchStationImages(context: Context, addresses: List<String>) {
+        val wanted: List<String> = ImageDownloadPlan.addresses(addresses)
+            .filter { address -> imagesInFlight.add(address) }
+        if (wanted.isEmpty()) return
+        val appContext: Context = context.applicationContext
+        imageScope.launch {
+            try {
+                val outcome: ImageDownloadPlan.Outcome = ImageDownloadPlan.run(wanted, imageGate) { address ->
+                    fetchStationImage(appContext, address)
+                }
+                if (outcome.isComplete) {
+                    Log.i(tag, "Station images: all ${outcome.requested} received.")
+                } else {
+                    Log.w(
+                        tag,
+                        "Station images: ${outcome.succeeded}/${outcome.requested} received, " +
+                            "still missing: ${outcome.failed.joinToString()}"
+                    )
+                    UserMessages.notify(
+                        appContext.getString(R.string.snackbar_station_images_incomplete, outcome.failed.size)
+                    )
+                }
+            } finally {
+                wanted.forEach { imagesInFlight.remove(it) }
             }
         }
-        enqueueDownload(context, uris.toTypedArray(), Keys.FILE_TYPE_IMAGE)
-        Log.i(tag, "Updating all station images.")
+    }
+
+
+    /* Downloads one logo to a file of ours and stores it as the image of every station naming it */
+    private suspend fun fetchStationImage(context: Context, address: String): Boolean {
+        val image: StationImageFetcher.Image = StationImageFetcher.fetch(address) ?: return false
+        val folder = File(context.cacheDir, CACHE_FOLDER_IMAGES)
+        // unique per address: two logos with the same file name must not overwrite each other
+        val file = File(folder, "${UUID.nameUUIDFromBytes(address.toByteArray())}.${image.extension}")
+        return try {
+            folder.mkdirs()
+            file.writeBytes(image.bytes)
+            imageApplyLock.withLock {
+                // the collection may have been rewritten while this image was on its way
+                initialize(context)
+                collection = CollectionHelper.setStationImageWithRemoteLocation(
+                    context,
+                    collection,
+                    file.toUri().toString(),
+                    address,
+                    false
+                )
+            }
+            true
+        } catch (e: IOException) {
+            Log.w(tag, "Unable to store the image $address: $e")
+            false
+        } catch (e: Exception) {
+            Log.w(tag, "Unable to set the image $address: $e")
+            false
+        } finally {
+            file.delete()
+        }
     }
 
 
@@ -179,6 +272,9 @@ object DownloadHelper {
 
 
     private const val MAX_FILE_NAME_LENGTH = 100
+
+    /** Where a fetched logo waits until it has been scaled into the station's own folder. */
+    private const val CACHE_FOLDER_IMAGES = "station-images"
 
 
     /* Enqueues an Array of files in DownloadManager */
