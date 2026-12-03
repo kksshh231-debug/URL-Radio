@@ -127,9 +127,13 @@ object PodcastFeedParser {
 
     /* An episode carries the address it plays from; one without any is not an episode. */
     private fun episodeOf(item: Element, channelImage: String): PodcastEpisode? {
-        val audioUrl: String = enclosureUrl(item)
-            .ifEmpty { mediaContentUrl(item) }
-            .ifEmpty { audioLink(item) }
+        // the address is also cleaned of the entities a feed escaped a second time, so
+        // "&amp;" never reaches the player as part of a query string
+        val audioUrl: String = PodcastAudioAddress.clean(
+            enclosureUrl(item)
+                .ifEmpty { mediaContentUrl(item) }
+                .ifEmpty { audioLink(item) }
+        )
         if (audioUrl.isEmpty()) return null
         val guid: String = textOf(item, "guid").ifEmpty { textOf(item, "id") }
         val episodeImage: String = imageHref(item)

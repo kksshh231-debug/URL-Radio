@@ -175,6 +175,22 @@ class PodcastFeedParserTest {
     }
 
     @Test
+    fun enclosureAddressIsCleanedOfEscapedAmpersandAndPadding() {
+        // SBS's podcast feed writes http:// addresses that answer with a redirect to https
+        val feed = """
+            <rss version="2.0"><channel><title>T</title>
+              <item><title>sbs</title>
+                <enclosure url=" http://podcastdown.sbs.co.kr/powerfm/2026/12/a.mp3?vod_id=1&amp;podcast_id=2 " type="audio/mpeg"/></item>
+            </channel></rss>
+        """.trimIndent()
+        val episode = PodcastFeedParser.parse(feed, feedUrl).episodes.first()
+        assertEquals(
+            "http://podcastdown.sbs.co.kr/powerfm/2026/12/a.mp3?vod_id=1&podcast_id=2",
+            episode.audioUrl
+        )
+    }
+
+    @Test
     fun brokenXmlIsReported() {
         val problem = assertThrows(PodcastFeedParser.FeedProblem::class.java) {
             PodcastFeedParser.parse("<html><body>not a feed", "https://example.org")

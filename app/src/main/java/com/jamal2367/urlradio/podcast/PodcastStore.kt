@@ -84,6 +84,10 @@ object PodcastStore {
                 if (episode.title == null) episode.title = String()
                 if (episode.description == null) episode.description = String()
                 if (episode.audioUrl == null) episode.audioUrl = String()
+                // an address stored by an older version may still carry "&amp;" verbatim
+                if (episode.audioUrl.isNotEmpty()) {
+                    episode.audioUrl = PodcastAudioAddress.clean(episode.audioUrl)
+                }
                 if (episode.pageUrl == null) episode.pageUrl = String()
                 if (episode.imageUrl == null) episode.imageUrl = String()
                 if (episode.guid == null) episode.guid = String()

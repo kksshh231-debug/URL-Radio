@@ -36,6 +36,8 @@ import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -70,6 +72,7 @@ import com.jamal2367.urlradio.helpers.CollectionChanges
 import com.jamal2367.urlradio.helpers.CollectionHelper
 import com.jamal2367.urlradio.helpers.FileHelper
 import com.jamal2367.urlradio.helpers.PreferencesHelper
+import com.jamal2367.urlradio.podcast.PodcastAudioAddress
 import com.jamal2367.urlradio.podcast.PodcastProgressRepository
 import com.jamal2367.urlradio.recording.StreamRecorder
 import com.jamal2367.urlradio.widget.requestTileUpdate
@@ -129,6 +132,8 @@ class PlayerService : MediaLibraryService() {
     private val recordingTimerRunnable = Runnable { stopRecording() }
     // writes where a podcast episode was left, every few seconds while it plays
     private var podcastProgressJob: Job? = null
+    // the addresses the current episode may be played from, and which one is in use
+    private var podcastAddresses: PodcastAddresses? = null
 
 
     /* Overrides onCreate from Service */
@@ -265,11 +270,7 @@ class PlayerService : MediaLibraryService() {
             setAudioAttributes(AudioAttributes.DEFAULT, true)
             setHandleAudioBecomingNoisy(true)
             setLoadControl(createDefaultLoadControl(bufferSizeMultiplier))
-            setMediaSourceFactory(
-                DefaultMediaSourceFactory(this@PlayerService).setLoadErrorHandlingPolicy(
-                    loadErrorHandlingPolicy
-                )
-            )
+            setMediaSourceFactory(createMediaSourceFactory())
         }.build()
         exoPlayer.addAnalyticsListener(analyticsListener)
         exoPlayer.addListener(playerListener)
@@ -343,6 +344,23 @@ class PlayerService : MediaLibraryService() {
                 super.play()
             }
         }
+    }
+
+
+    /*
+     * The source factory every item is played through.
+     *
+     * Cross-protocol redirects are allowed here rather than left at ExoPlayer's default of
+     * refusing them: SBS's podcast CDN still hands out http:// episode addresses and answers
+     * them with a 301 to https:// on another host, and a refused redirect was silence with no
+     * message - exactly what the SBS episodes did while the same address opened in a browser
+     * played. Following the redirect costs nothing on a server that does not send one.
+     */
+    private fun createMediaSourceFactory(): DefaultMediaSourceFactory {
+        val httpDataSourceFactory: DefaultHttpDataSource.Factory = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+        return DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpDataSourceFactory))
+            .setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
     }
 
 
@@ -471,10 +489,9 @@ class PlayerService : MediaLibraryService() {
 
 
     /* A podcast episode as a media item - what the player, the notification and the widget read */
-    private fun buildPodcastMediaItem(args: Bundle): MediaItem {
+    private fun buildPodcastMediaItem(args: Bundle, audioUrl: String): MediaItem {
         val episodeTitle: String = args.getString(Keys.EXTRA_PODCAST_EPISODE_TITLE).orEmpty()
         val podcastTitle: String = args.getString(Keys.EXTRA_PODCAST_TITLE).orEmpty()
-        val audioUrl: String = args.getString(Keys.EXTRA_PODCAST_AUDIO_URL).orEmpty()
         val imageUrl: String = args.getString(Keys.EXTRA_PODCAST_IMAGE_URL).orEmpty()
         val metadata: MediaMetadata = MediaMetadata.Builder()
             .setTitle(episodeTitle.ifEmpty { podcastTitle })
@@ -498,19 +515,128 @@ class PlayerService : MediaLibraryService() {
      * Starts an episode where it was left off. The position is handed to setMediaItem rather
      * than seeked afterwards: the item is not prepared yet at this point, and ExoPlayer keeps
      * a seek made before prepare as the position to start at.
+     *
+     * The address the feed gives is played over https first when it says http (see
+     * PodcastAudioAddress): a server that speaks https answers in one request, and the
+     * feed's own address stays behind as the fallback for one that does not.
      */
     private fun playPodcast(args: Bundle) {
         val episodeId: String = args.getString(Keys.EXTRA_PODCAST_EPISODE_ID).orEmpty()
-        val audioUrl: String = args.getString(Keys.EXTRA_PODCAST_AUDIO_URL).orEmpty()
+        val audioUrl: String = PodcastAudioAddress.clean(
+            args.getString(Keys.EXTRA_PODCAST_AUDIO_URL).orEmpty()
+        )
         if (episodeId.isEmpty() || audioUrl.isEmpty()) return
         // the episode that was playing keeps its position before its item is replaced
         savePodcastPosition()
         stopRecording()
         val startPosition: Long = args.getLong(Keys.EXTRA_PODCAST_START_POSITION, 0L).coerceAtLeast(0L)
-        player.setMediaItem(buildPodcastMediaItem(args), startPosition)
+        val addresses: PodcastAddresses = PodcastAddresses(episodeId, PodcastAudioAddress.candidates(audioUrl))
+        podcastAddresses = addresses
+        player.setMediaItem(buildPodcastMediaItem(args, addresses.current()), startPosition)
         player.prepare()
         player.play()
         startPodcastProgressSaving()
+    }
+
+
+    /*
+     * The forms of the current episode's address, in the order they are tried. Without a
+     * second form there is nothing to fall back to, which is the ordinary case for an
+     * episode that already plays over https.
+     */
+    private class PodcastAddresses(val episodeId: String, val addresses: List<String>) {
+        private var index: Int = 0
+
+        fun current(): String = addresses[index]
+
+        fun hasNext(): Boolean = index + 1 < addresses.size
+
+        /* The next form, or null when this was the last one */
+        fun next(): String? {
+            if (!hasNext()) return null
+            index += 1
+            return addresses[index]
+        }
+
+        /* True when [uri] is the form in use - what a load error reports */
+        fun isCurrent(uri: String): Boolean = runCatching {
+            addresses[index].toUri().toString() == uri.toUri().toString()
+        }.getOrElse { addresses[index] == uri }
+    }
+
+
+    /*
+     * A load error on the form in use, where that form cannot work here at all: the level
+     * below retrying it for minutes (the policy allows 30 tries) is the wrong place to wait,
+     * so the player is told not to retry and the address changes right away. A timeout, a
+     * dropped connection and the like keep their retries - they are what the network does
+     * halfway through an episode too.
+     */
+    private fun isPodcastAddressToFallBackFrom(info: LoadErrorHandlingPolicy.LoadErrorInfo): Boolean {
+        val addresses: PodcastAddresses = podcastAddresses ?: return false
+        if (!addresses.hasNext()) return false
+        if (!addresses.isCurrent(info.loadEventInfo.dataSpec.uri.toString())) return false
+        return isFormUnusable(info.exception)
+    }
+
+
+    /* Nothing listening on that port, a name that does not resolve, a TLS handshake refused */
+    private fun isFormUnusable(error: Throwable?): Boolean {
+        var cause: Throwable? = error
+        var depth = 0
+        while (cause != null && depth < 6) {
+            when (cause) {
+                is java.net.ConnectException,
+                is java.net.NoRouteToHostException,
+                is java.net.PortUnreachableException,
+                is java.net.UnknownHostException,
+                is javax.net.ssl.SSLException -> return true
+            }
+            cause = cause.cause
+            depth++
+        }
+        return false
+    }
+
+
+    /*
+     * An episode whose address failed is tried from its other form - https first, then the
+     * feed's own address. Only network errors move on: a file the decoder cannot read would
+     * fail the same way on the other address.
+     */
+    private fun retryPodcastWithNextAddress(error: PlaybackException): Boolean {
+        val addresses: PodcastAddresses = podcastAddresses ?: return false
+        val item: MediaItem = player.currentMediaItem ?: return false
+        if (podcastEpisodeId(item) != addresses.episodeId) return false
+        if (!isNetworkError(error)) return false
+        val address: String = addresses.next() ?: return false
+        val position: Long = player.currentPosition.coerceAtLeast(0L)
+        Log.i(tag, "Episode ${addresses.episodeId} failed on ${error.errorCodeName}, trying $address")
+        player.setMediaItem(item.playedFrom(address), position)
+        player.prepare()
+        player.play()
+        return true
+    }
+
+
+    /* The same episode item, played from another address */
+    private fun MediaItem.playedFrom(address: String): MediaItem = buildUpon()
+        .setUri(address.toUri())
+        .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(address.toUri()).build())
+        .build()
+
+
+    /* Errors that say "this address did not work", not "this file cannot be played" */
+    private fun isNetworkError(error: PlaybackException): Boolean = when (error.errorCode) {
+        PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+        PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+        PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE,
+        PlaybackException.ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED,
+        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+        PlaybackException.ERROR_CODE_IO_NO_PERMISSION -> true
+        else -> false
     }
 
 
@@ -1054,6 +1180,12 @@ class PlayerService : MediaLibraryService() {
             super.onMediaItemTransition(mediaItem, reason)
             // a recording belongs to one station
             stopRecording()
+            // the addresses belong to one episode: kept while its own item is put back
+            // together (a fallback does that), dropped for anything else
+            val episodeId: String = podcastEpisodeId(mediaItem)
+            if (episodeId.isEmpty() || episodeId != podcastAddresses?.episodeId) {
+                podcastAddresses = null
+            }
             if (isPodcastMediaId(mediaItem?.mediaId.orEmpty())) startPodcastProgressSaving()
         }
 
@@ -1083,6 +1215,7 @@ class PlayerService : MediaLibraryService() {
         override fun onPlayerError(error: PlaybackException) {
             super.onPlayerError(error)
             Log.d(tag, "PlayerError occurred: ${error.errorCodeName}")
+            if (retryPodcastWithNextAddress(error)) return
             // todo: test if playback needs to be restarted
         }
 
@@ -1111,6 +1244,11 @@ class PlayerService : MediaLibraryService() {
      */
     private val loadErrorHandlingPolicy: DefaultLoadErrorHandlingPolicy = object: DefaultLoadErrorHandlingPolicy()  {
         override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+            // an episode address with another form left to try is not retried: the other
+            // form is tried now, instead of this one 30 times over two and a half minutes
+            if (isPodcastAddressToFallBackFrom(loadErrorInfo)) {
+                return C.TIME_UNSET
+            }
             // try to reconnect every 5 seconds - up to 20 times
             if (loadErrorInfo.errorCount <= Keys.DEFAULT_MAX_RECONNECTION_COUNT && loadErrorInfo.exception is HttpDataSource.HttpDataSourceException) {
                 return Keys.RECONNECTION_WAIT_INTERVAL
