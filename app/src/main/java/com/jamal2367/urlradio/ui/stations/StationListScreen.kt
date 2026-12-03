@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.jamal2367.urlradio.R
+import com.jamal2367.urlradio.core.Folder
 import com.jamal2367.urlradio.core.Station
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -113,6 +114,7 @@ fun StationListScreen(
     editStreamUrisEnabled: Boolean,
     showOnboarding: Boolean,
     hasActiveDownloads: Boolean,
+    folders: List<Folder>,
     onTogglePlayback: (Station) -> Unit,
     onToggleEditor: (Station) -> Unit,
     onSaveStation: (Station, String, String) -> Unit,
@@ -122,6 +124,7 @@ fun StationListScreen(
     onPlaceOnHomeScreen: (Station) -> Unit,
     onDeleteRequest: (Station) -> Unit,
     onToggleStarred: (Station) -> Unit,
+    onAssignFolder: (Station, String) -> Unit,
     onMove: (Int, Int) -> Boolean,
     onMoveFinished: () -> Unit,
     contentPadding: PaddingValues,
@@ -296,6 +299,7 @@ fun StationListScreen(
 
                 SwipeableStationRow(
                     station = station,
+                    folders = folders,
                     isPlaying = station.uuid == playingStationUuid,
                     isEditorOpen = isEditorOpen,
                     editStationsEnabled = editStationsEnabled,
@@ -309,6 +313,7 @@ fun StationListScreen(
                     onPlaceOnHomeScreen = { onPlaceOnHomeScreen(station) },
                     onDeleteRequest = { onDeleteRequest(station) },
                     onToggleStarred = { onToggleStarred(station) },
+                    onAssignFolder = { folderUuid -> onAssignFolder(station, folderUuid) },
                     dragModifier = dragModifier,
                     // Everything here is scoped to an actual drag. Ordinary scrolling gets a
                     // bare Modifier: no render layer, no z-order, and above all no placement
@@ -346,6 +351,7 @@ fun StationListScreen(
 @Composable
 private fun SwipeableStationRow(
     station: Station,
+    folders: List<Folder>,
     isPlaying: Boolean,
     isEditorOpen: Boolean,
     editStationsEnabled: Boolean,
@@ -359,6 +365,7 @@ private fun SwipeableStationRow(
     onPlaceOnHomeScreen: () -> Unit,
     onDeleteRequest: () -> Unit,
     onToggleStarred: () -> Unit,
+    onAssignFolder: (String) -> Unit,
     modifier: Modifier = Modifier,
     dragModifier: Modifier = Modifier,
 ) {
@@ -461,6 +468,7 @@ private fun SwipeableStationRow(
         )
         StationCard(
             station = station,
+            folders = folders,
             isPlaying = isPlaying,
             isEditorOpen = isEditorOpen,
             editStationsEnabled = editStationsEnabled,
@@ -472,6 +480,7 @@ private fun SwipeableStationRow(
             onChangeImage = onChangeImage,
             onEnterLogoUrl = onEnterLogoUrl,
             onPlaceOnHomeScreen = onPlaceOnHomeScreen,
+            onAssignFolder = onAssignFolder,
             dragModifier = dragModifier,
             modifier = Modifier.offset { IntOffset(visualOffset.value.roundToInt(), 0) },
         )

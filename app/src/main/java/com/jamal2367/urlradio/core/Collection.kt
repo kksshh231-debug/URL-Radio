@@ -29,6 +29,7 @@ import java.util.*
 data class Collection(
     @Expose val version: Int = Keys.CURRENT_COLLECTION_CLASS_VERSION_NUMBER,
     @Expose var stations: MutableList<Station> = mutableListOf(),
+    @Expose var folders: MutableList<Folder> = mutableListOf(),
     @Expose var modificationDate: Date = Date()
 ) : Parcelable {
 
@@ -36,7 +37,8 @@ data class Collection(
     override fun toString(): String {
         val stringBuilder: StringBuilder = StringBuilder()
         stringBuilder.append("Format version: $version\n")
-        stringBuilder.append("Number of stations in collection: ${stations.size}\n\n")
+        stringBuilder.append("Number of stations in collection: ${stations.size}\n")
+        stringBuilder.append("Number of folders in collection: ${folders.size}\n\n")
         stations.forEach {
             stringBuilder.append("$it\n")
         }
@@ -48,9 +50,12 @@ data class Collection(
     fun deepCopy(): Collection {
         val stationsCopy: MutableList<Station> = mutableListOf()
         stations.forEach { stationsCopy.add(it.deepCopy()) }
+        val foldersCopy: MutableList<Folder> = mutableListOf()
+        folders.forEach { foldersCopy.add(it.deepCopy()) }
         return Collection(
             version = version,
             stations = stationsCopy,
+            folders = foldersCopy,
             modificationDate = modificationDate
         )
     }

@@ -24,6 +24,7 @@ import androidx.media3.common.MediaMetadata
 import com.jamal2367.urlradio.Keys
 import com.jamal2367.urlradio.R
 import com.jamal2367.urlradio.core.Collection
+import com.jamal2367.urlradio.core.Folder
 import com.jamal2367.urlradio.core.Station
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers.IO
@@ -75,6 +76,115 @@ object CollectionHelper {
             newerCollectionAvailable = true
         }
         return newerCollectionAvailable
+    }
+
+
+    /*
+     * Fills in what a collection file written by an older version of the app does not carry.
+     *
+     * Gson builds the objects without running their constructors, so a field that is missing
+     * from the file stays null even where Kotlin declares a default - which is why the folder
+     * list and every station's folder are repaired on the way in rather than trusted.
+     * Folders a station points at but that no longer exist are dropped the same way.
+     */
+    @Suppress("SENSELESS_COMPARISON")
+    fun normalize(collection: Collection): Collection {
+        if (collection.folders == null) collection.folders = mutableListOf()
+        collection.stations.forEach { station ->
+            if (station.folderId == null) station.folderId = String()
+        }
+        val knownFolderIds: Set<String> = collection.folders.map { it.uuid }.toSet()
+        collection.stations.forEach { station ->
+            if (station.folderId.isNotEmpty() && station.folderId !in knownFolderIds) {
+                station.folderId = String()
+            }
+        }
+        return collection
+    }
+
+
+    /* ---- folders ---- */
+
+    /* The folder with this uuid, or null for "no folder" and for one that is gone */
+    fun getFolder(collection: Collection, folderUuid: String): Folder? =
+        collection.folders.firstOrNull { it.uuid == folderUuid }
+
+
+    /* Name of a folder, empty when the station is in none */
+    fun getFolderName(collection: Collection, folderUuid: String): String =
+        getFolder(collection, folderUuid)?.name.orEmpty()
+
+
+    /* Stations filed in a folder, in collection order (favourites first, as sorted) */
+    fun getFolderStations(collection: Collection, folderUuid: String): List<Station> =
+        collection.stations.filter { it.folderId == folderUuid }
+
+
+    /* Number of stations in every folder, by folder uuid */
+    fun getFolderSizes(collection: Collection): Map<String, Int> =
+        collection.stations.groupingBy { it.folderId }.eachCount()
+
+
+    /* Adds an empty folder. Returns null when the name is blank or already taken. */
+    fun addFolder(context: Context, collection: Collection, name: String): Collection? {
+        val trimmedName: String = name.trim()
+        if (trimmedName.isEmpty()) return null
+        if (collection.folders.any { it.name.equals(trimmedName, ignoreCase = true) }) return null
+        val updatedCollection: Collection = collection.deepCopy()
+        updatedCollection.folders.add(Folder(name = trimmedName))
+        saveCollection(context, updatedCollection)
+        return updatedCollection
+    }
+
+
+    /* Renames a folder. Returns null when the name is blank or already taken. */
+    fun renameFolder(context: Context, collection: Collection, folderUuid: String, name: String): Collection? {
+        val trimmedName: String = name.trim()
+        if (trimmedName.isEmpty()) return null
+        if (collection.folders.any { it.uuid != folderUuid && it.name.equals(trimmedName, ignoreCase = true) }) return null
+        val updatedCollection: Collection = collection.deepCopy()
+        val folder: Folder = updatedCollection.folders.firstOrNull { it.uuid == folderUuid } ?: return null
+        folder.name = trimmedName
+        folder.modificationDate = GregorianCalendar.getInstance().time
+        saveCollection(context, updatedCollection)
+        return updatedCollection
+    }
+
+
+    /*
+     * Removes a folder. Its stations stay in the collection and simply go back to being in
+     * no folder - deleting a folder must never cost anyone a station.
+     */
+    fun removeFolder(context: Context, collection: Collection, folderUuid: String): Collection {
+        val updatedCollection: Collection = collection.deepCopy()
+        updatedCollection.folders.removeAll { it.uuid == folderUuid }
+        updatedCollection.stations.forEach { station ->
+            if (station.folderId == folderUuid) station.folderId = String()
+        }
+        saveCollection(context, updatedCollection)
+        return updatedCollection
+    }
+
+
+    /* Files a station in a folder, or takes it out of one for an empty folder uuid */
+    fun setStationFolder(context: Context, collection: Collection, stationUuid: String, folderUuid: String): Collection {
+        val updatedCollection: Collection = collection.deepCopy()
+        val station: Station = updatedCollection.stations.firstOrNull { it.uuid == stationUuid }
+            ?: return collection
+        if (folderUuid.isNotEmpty() && updatedCollection.folders.none { it.uuid == folderUuid }) return collection
+        station.folderId = folderUuid
+        saveCollection(context, updatedCollection)
+        return updatedCollection
+    }
+
+
+    /* The folder of this name, or a new one - what an import needs for a group it meets */
+    private fun folderIdForGroup(folders: MutableList<Folder>, group: String): String {
+        val name: String = group.trim()
+        folders.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { return it.uuid }
+        val folder = Folder(name = name)
+        folders.add(folder)
+        return folder.uuid
     }
 
 
@@ -178,9 +288,19 @@ object CollectionHelper {
             }
         }
         if (toAdd.isEmpty()) return AddResult(collection, 0, duplicates, invalid)
+        // a playlist can name the folder a station belongs to (#EXTGRP:, or a "[Name]"
+        // prefix in its name); a folder that does not exist yet is created for it
+        val folders: MutableList<Folder> = collection.folders.toMutableList()
+        toAdd.forEach { station ->
+            val group: String = station.importGroup.orEmpty().trim()
+            if (group.isNotEmpty()) station.folderId = folderIdForGroup(folders, group)
+        }
         // a new object, so that observers see the change
         val updatedCollection: Collection = sortCollection(
-            collection.copy(stations = (collection.stations + toAdd).toMutableList())
+            collection.copy(
+                stations = (collection.stations + toAdd).toMutableList(),
+                folders = folders,
+            )
         )
         saveCollection(context, updatedCollection, false)
         // station images last: a logo that cannot be downloaded costs that logo, nothing else
@@ -629,7 +749,29 @@ object CollectionHelper {
 
 
     /* A playlist entry - name, stream address and logo - before its type has been checked */
-    private data class PlaylistEntry(val name: String, val streamUri: String, val logo: String = String())
+    private data class PlaylistEntry(
+        val name: String,
+        val streamUri: String,
+        val logo: String = String(),
+        /* folder the playlist named for this entry, empty when it named none */
+        val group: String = String(),
+    )
+
+
+    /*
+     * A "[Name]" prefix in a station name - the way Korean station lists mark where a
+     * station comes from ("[국내]", "[인라이브]", ...). Used as the folder of an imported
+     * station when the playlist has no #EXTGRP: line of its own.
+     */
+    private val nameGroupPrefix = Regex("^\\s*\\[([^\\]]{1,24})]")
+
+    /* The folder a playlist entry names for its station, empty when it names none */
+    private fun groupOf(entry: PlaylistEntry): String {
+        val group: String = entry.group.ifEmpty {
+            nameGroupPrefix.find(entry.name)?.groupValues?.getOrNull(1).orEmpty()
+        }
+        return group.trim()
+    }
 
 
     /*
@@ -640,6 +782,7 @@ object CollectionHelper {
         val entries: MutableList<PlaylistEntry> = mutableListOf()
         var name = String()
         var logo = String()
+        var group = String()
 
         playlist.forEach { rawLine ->
             val line: String = rawLine.trim()
@@ -652,14 +795,24 @@ object CollectionHelper {
                 }
                 // logo of the next station, in a line of its own
                 line.startsWith("#EXTIMG:") -> logo = M3uHelper.parseExtImg(line)
+                // folder of the next station, as other players write it
+                line.startsWith("#EXTGRP:") -> group = line.substringAfter(":").trim()
                 // stream address
                 line.isNotEmpty() && !line.startsWith("#") -> {
                     val streamUri: String = M3uHelper.resolveAddress(line, playlistAddress).ifEmpty { line }
                     // use the stream address as the name if no name is specified
-                    entries.add(PlaylistEntry(name.ifEmpty { streamUri }, streamUri, M3uHelper.resolveAddress(logo, playlistAddress)))
+                    entries.add(
+                        PlaylistEntry(
+                            name.ifEmpty { streamUri },
+                            streamUri,
+                            M3uHelper.resolveAddress(logo, playlistAddress),
+                            group,
+                        )
+                    )
                     // reset for the next station - useful if the playlist does not name every one
                     name = String()
                     logo = String()
+                    group = String()
                 }
             }
         }
@@ -727,8 +880,8 @@ object CollectionHelper {
                                 streamUris = mutableListOf(entry.streamUri),
                                 streamContent = contentType,
                                 remoteImageLocation = entry.logo,
-                                modificationDate = GregorianCalendar.getInstance().time
-                            )
+                                modificationDate = GregorianCalendar.getInstance().time,
+                            ).apply { importGroup = groupOf(entry) }
                         }
                     }
                 }
@@ -774,6 +927,13 @@ object CollectionHelper {
             // the logo goes along as tvg-logo, so a re-import brings it back
             m3uString.append(M3uHelper.createExtInf(station.name, station.remoteImageLocation))
             m3uString.append("\n")
+            // the folder goes along as #EXTGRP, so an import files the station again
+            val folderName: String = getFolderName(collection, station.folderId)
+            if (folderName.isNotEmpty()) {
+                m3uString.append("#EXTGRP:")
+                m3uString.append(folderName)
+                m3uString.append("\n")
+            }
             m3uString.append(station.getStreamUri())
             m3uString.append("\n")
         }

@@ -239,7 +239,8 @@ object FileHelper {
                 e.printStackTrace()
             }
         }
-        return collection
+        // fields an older collection file does not carry (folders, folder membership)
+        return CollectionHelper.normalize(collection)
     }
 
 

@@ -318,6 +318,7 @@ class MainActivity : ComponentActivity() {
             UrlRadioApp(
                 state = AppState(
                     stations = collection.stations,
+                    folders = collection.folders,
                     currentStation = currentStation,
                     playback = playbackState,
                     expandedStationUuid = expandedUuid,
@@ -355,6 +356,15 @@ class MainActivity : ComponentActivity() {
                     },
                     onDeleteStation = { stationsViewModel.removeStation(it.uuid) },
                     onToggleStarred = { stationsViewModel.toggleStarred(it.uuid) },
+                    onCreateFolder = stationsViewModel::createFolder,
+                    onRenameFolder = stationsViewModel::renameFolder,
+                    onDeleteFolder = stationsViewModel::removeFolder,
+                    onAssignFolder = { stationUuid, folderUuid ->
+                        stationsViewModel.setStationFolder(stationUuid, folderUuid)
+                    },
+                    onPlayFolder = { folderUuid ->
+                        stationsViewModel.folderStations(folderUuid).firstOrNull()?.let { playback.play(it) }
+                    },
                     onMove = stationsViewModel::moveStation,
                     onMoveFinished = stationsViewModel::persistOrder,
                     onAddStation = { showFindDialog = true },

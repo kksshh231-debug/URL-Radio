@@ -31,6 +31,8 @@ import java.util.UUID
 data class Station(
     @Expose val uuid: String = UUID.randomUUID().toString(),
     @Expose var starred: Boolean = false,
+    /* uuid of the folder this station is filed in - empty means no folder */
+    @Expose var folderId: String = String(),
     @Expose var name: String = String(),
     @Expose var nameManuallySet: Boolean = false,
     @Expose var streamUris: MutableList<String> = mutableListOf(),
@@ -51,7 +53,11 @@ data class Station(
     @Expose var codec: String = String(),
     // Clicks on radio-browser.info within the last 24 hours. Only shown in the search
     // results - without @Expose it is not written to the collection, so it never goes stale.
-    var clickCount: Int = 0
+    var clickCount: Int = 0,
+    // Folder name a playlist gave this station while it is being imported (#EXTGRP:, or a
+    // "[Name]" prefix). Not written to the collection: the import turns it into a Folder
+    // with a uuid of its own and files the station there - see CollectionHelper.addStations.
+    var importGroup: String = String()
 ) : Parcelable {
 
 
@@ -87,6 +93,7 @@ data class Station(
         return Station(
             uuid = uuid,
             starred = starred,
+            folderId = folderId,
             name = name,
             nameManuallySet = nameManuallySet,
             streamUris = streamUris,

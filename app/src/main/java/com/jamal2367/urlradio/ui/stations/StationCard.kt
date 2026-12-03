@@ -40,6 +40,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +65,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.jamal2367.urlradio.Keys
 import com.jamal2367.urlradio.R
+import com.jamal2367.urlradio.core.Folder
 import com.jamal2367.urlradio.core.Station
 import com.jamal2367.urlradio.helpers.NetworkHelper
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +80,7 @@ private val CardShape = RoundedCornerShape(24.dp)
 @Composable
 fun StationCard(
     station: Station,
+    folders: List<Folder>,
     isPlaying: Boolean,
     isEditorOpen: Boolean,
     editStationsEnabled: Boolean,
@@ -89,6 +92,7 @@ fun StationCard(
     onChangeImage: () -> Unit,
     onEnterLogoUrl: () -> Unit,
     onPlaceOnHomeScreen: () -> Unit,
+    onAssignFolder: (String) -> Unit,
     modifier: Modifier = Modifier,
     dragModifier: Modifier = Modifier,
 ) {
@@ -231,10 +235,12 @@ fun StationCard(
                 ) {
                     StationEditor(
                         station = station,
+                        folders = folders,
                         editStreamUrisEnabled = editStreamUrisEnabled,
                         onSave = onSave,
                         onCancel = onCancelEdit,
                         onPlaceOnHomeScreen = onPlaceOnHomeScreen,
+                        onAssignFolder = onAssignFolder,
                     )
                 }
             }
@@ -324,10 +330,12 @@ private fun StationCover(
 @Composable
 private fun StationEditor(
     station: Station,
+    folders: List<Folder>,
     editStreamUrisEnabled: Boolean,
     onSave: (name: String, streamUri: String) -> Unit,
     onCancel: () -> Unit,
     onPlaceOnHomeScreen: () -> Unit,
+    onAssignFolder: (String) -> Unit,
 ) {
     var name by rememberSaveable(station.uuid) { mutableStateOf(station.name) }
     var streamUri by rememberSaveable(station.uuid) { mutableStateOf(station.getStreamUri()) }
@@ -374,6 +382,13 @@ private fun StationEditor(
             )
         }
 
+        FolderSelector(
+            folderName = folders.firstOrNull { it.uuid == station.folderId }?.name.orEmpty(),
+            folders = folders,
+            onAssignFolder = onAssignFolder,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+
         Row(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
@@ -401,6 +416,54 @@ private fun StationEditor(
                 Icon(
                     painter = painterResource(R.drawable.ic_check_24dp),
                     contentDescription = stringResource(R.string.dialog_generic_button_okay),
+                )
+            }
+        }
+    }
+}
+
+/*
+ * Which folder the station is filed in, and the way to change it. Sits in the inline editor
+ * next to the other per-station actions; "no folder" is offered first so a station can be
+ * taken back out again.
+ */
+@Composable
+private fun FolderSelector(
+    folderName: String,
+    folders: List<Folder>,
+    onAssignFolder: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        TextButton(onClick = { expanded = true }) {
+            Icon(
+                painter = painterResource(R.drawable.ic_folder_24dp),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = folderName.ifEmpty { stringResource(R.string.folder_none) },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.folder_none)) },
+                onClick = {
+                    expanded = false
+                    onAssignFolder("")
+                },
+            )
+            folders.forEach { folder ->
+                DropdownMenuItem(
+                    text = { Text(folder.name) },
+                    onClick = {
+                        expanded = false
+                        onAssignFolder(folder.uuid)
+                    },
                 )
             }
         }

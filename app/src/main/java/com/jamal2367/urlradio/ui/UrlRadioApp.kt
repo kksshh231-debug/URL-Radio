@@ -21,6 +21,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,13 +81,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.text.Normalizer
 import kotlinx.coroutines.delay
 import com.jamal2367.urlradio.R
+import com.jamal2367.urlradio.core.Folder
 import com.jamal2367.urlradio.core.Station
 import com.jamal2367.urlradio.playback.PlaybackUiState
 import com.jamal2367.urlradio.recording.RecordingFormat
+import com.jamal2367.urlradio.ui.dialogs.FolderDeleteDialog
+import com.jamal2367.urlradio.ui.dialogs.FolderManagerDialog
 import com.jamal2367.urlradio.ui.player.PlayerPane
 import com.jamal2367.urlradio.ui.settings.SettingsCallbacks
 import com.jamal2367.urlradio.ui.settings.SettingsScreen
@@ -95,6 +100,10 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /** Which top-level surface is showing. */
 enum class AppScreen { Stations, Settings }
+
+/** The station list shows every station, only the favourites, or one folder. */
+private const val LIST_FILTER_ALL: String = ""
+private const val LIST_FILTER_FAVORITES: String = "@favorites"
 
 /**
  * Rotation recreates the activity (see the note on the manifest's activity entry), so the
@@ -109,6 +118,7 @@ private val AppScreenSaver = Saver<AppScreen, String>(
 /** Everything the app scaffold needs from the hosting activity. */
 data class AppState(
     val stations: List<Station>,
+    val folders: List<Folder>,
     val currentStation: Station,
     val playback: PlaybackUiState,
     val expandedStationUuid: String,
@@ -137,6 +147,13 @@ data class AppActions(
     val onToggleStarred: (Station) -> Unit,
     val onMove: (Int, Int) -> Boolean,
     val onMoveFinished: () -> Unit,
+    val onCreateFolder: (String) -> Unit,
+    val onRenameFolder: (String, String) -> Unit,
+    val onDeleteFolder: (String) -> Unit,
+    /** Files a station in a folder; an empty folder uuid takes it out of every folder. */
+    val onAssignFolder: (String, String) -> Unit,
+    /** Starts the first station of a folder. */
+    val onPlayFolder: (String) -> Unit,
     val onAddStation: () -> Unit,
     val onCopy: (CharSequence) -> Unit,
     val onCopyFullHistory: () -> Unit,
@@ -163,9 +180,9 @@ fun UrlRadioApp(
     }
     // Held here rather than inside StationsPane: the compact and the wide layout call that
     // composable from two different places, so a savable inside it would be filed under two
-    // different keys and the selection would be dropped on the way from one layout to the
-    // other. 0 = all stations, 1 = favourites only.
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    // different keys and the filter would be dropped on the way from one layout to the other.
+    // Everything, the favourites, or one folder (by uuid).
+    var listFilter by rememberSaveable { mutableStateOf(LIST_FILTER_ALL) }
     // The search in the station list - held here for the same reason as selectedTab.
     var stationQuery by rememberSaveable { mutableStateOf("") }
     var playerExpanded by remember { mutableStateOf(false) }
@@ -256,8 +273,8 @@ fun UrlRadioApp(
                         state = state,
                         actions = actions,
                         contentPadding = padding,
-                        selectedTab = selectedTab,
-                        onSelectTab = { selectedTab = it },
+                        filter = listFilter,
+                        onFilterChange = { listFilter = it },
                         query = stationQuery,
                         onQueryChange = { stationQuery = it },
                         onOpenSettings = { screen = AppScreen.Settings },
@@ -327,8 +344,8 @@ fun UrlRadioApp(
                         state = state,
                         actions = actions,
                         contentPadding = padding,
-                        selectedTab = selectedTab,
-                        onSelectTab = { selectedTab = it },
+                        filter = listFilter,
+                        onFilterChange = { listFilter = it },
                         query = stationQuery,
                         onQueryChange = { stationQuery = it },
                         onOpenSettings = { screen = AppScreen.Settings },
@@ -443,23 +460,35 @@ private fun StationsPane(
     state: AppState,
     actions: AppActions,
     contentPadding: PaddingValues,
-    selectedTab: Int,
-    onSelectTab: (Int) -> Unit,
+    filter: String,
+    onFilterChange: (String) -> Unit,
     query: String,
     onQueryChange: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onDeleteRequest: (Station) -> Unit,
 ) {
+    val selectedFolder: Folder? = state.folders.firstOrNull { it.uuid == filter }
+    val folderSizes: Map<String, Int> = remember(state.stations) {
+        state.stations.groupingBy { it.folderId }.eachCount()
+    }
+    var showFolderManager by remember { mutableStateOf(false) }
+    var pendingFolderDelete by remember { mutableStateOf<Folder?>(null) }
+
     // Favourites are always sorted to the front of the collection (see
-    // CollectionHelper.sortCollection), so this filtered list is a plain prefix of
-    // state.stations and its indices line up with the full list -- onMove needs no remapping.
-    val tabStations = if (selectedTab == 1) state.stations.filter { it.starred } else state.stations
+    // CollectionHelper.sortCollection), so that list is a plain prefix of state.stations and
+    // its indices line up with the full list. A folder is picked out by membership instead,
+    // which keeps no such property -- hence reorderEnabled below.
+    val filterStations = when {
+        filter == LIST_FILTER_FAVORITES -> state.stations.filter { it.starred }
+        selectedFolder != null -> state.stations.filter { it.folderId == selectedFolder.uuid }
+        else -> state.stations
+    }
     // The search matches the name, which also holds the #tags, ignoring case and accents.
     // A search does not keep that prefix property, so reordering is off while it is active.
     // Switched off in the settings: no field, and a term still typed in it filters nothing.
     val searchTerm = if (state.stationSearchEnabled) query.trim() else ""
-    val visibleStations = if (searchTerm.isEmpty()) tabStations
-        else tabStations.filter { matchesSearch(it.name, searchTerm) }
+    val visibleStations = if (searchTerm.isEmpty()) filterStations
+        else filterStations.filter { matchesSearch(it.name, searchTerm) }
 
     // Same rule as the player's playback button and border: the current station's own
     // accent color, but only while it's actually playing -- once stopped this goes back to
@@ -470,17 +499,20 @@ private fun StationsPane(
         MaterialTheme.colorScheme.primary
     }
 
-    // Add-station and settings flank the tab selector. The tabs themselves drop out during
+    // Add-station and settings flank the filter. The filter itself drops out during
     // onboarding -- there is nothing to filter yet -- but the two buttons stay, because
     // adding the first station is the whole point of that screen.
     val topBar: @Composable (Modifier) -> Unit = { rowModifier ->
         Column(modifier = rowModifier) {
             StationsTopBar(
-                selectedTab = selectedTab,
-                onSelect = onSelectTab,
-                showTabs = !state.showOnboarding,
+                folders = state.folders,
+                filter = filter,
+                onSelectFilter = onFilterChange,
+                folderSizes = folderSizes,
+                showFilters = !state.showOnboarding,
                 accentColor = accentColor,
                 onAddStation = actions.onAddStation,
+                onManageFolders = { showFolderManager = true },
                 onOpenSettings = onOpenSettings,
                 modifier = Modifier.padding(
                     top = contentPadding.calculateTopPadding() + 8.dp,
@@ -495,10 +527,19 @@ private fun StationsPane(
                     modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
                 )
             }
+            if (selectedFolder != null && filterStations.isNotEmpty()) {
+                FolderHeaderBar(
+                    folder = selectedFolder,
+                    stationCount = filterStations.size,
+                    onPlayFolder = { actions.onPlayFolder(selectedFolder.uuid) },
+                    onRenameFolder = { showFolderManager = true },
+                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                )
+            }
         }
     }
 
-    if (selectedTab == 1 && tabStations.isEmpty() && !state.showOnboarding) {
+    if (filter == LIST_FILTER_FAVORITES && filterStations.isEmpty() && !state.showOnboarding) {
         // A static message, not a scrolling list -- there is nothing here for the header to
         // scroll away from, so it stays fixed above it like it used to everywhere.
         Column(modifier = Modifier.fillMaxSize()) {
@@ -525,6 +566,7 @@ private fun StationsPane(
             editStreamUrisEnabled = state.editStreamUrisEnabled,
             showOnboarding = state.showOnboarding,
             hasActiveDownloads = state.hasActiveDownloads,
+            folders = state.folders,
             onTogglePlayback = actions.onTogglePlayback,
             onToggleEditor = actions.onToggleEditor,
             onSaveStation = actions.onSaveStation,
@@ -534,10 +576,15 @@ private fun StationsPane(
             onPlaceOnHomeScreen = actions.onPlaceOnHomeScreen,
             onDeleteRequest = onDeleteRequest,
             onToggleStarred = actions.onToggleStarred,
+            onAssignFolder = { station, folderUuid -> actions.onAssignFolder(station.uuid, folderUuid) },
             onMove = actions.onMove,
             onMoveFinished = actions.onMoveFinished,
-            reorderEnabled = searchTerm.isEmpty(),
-            emptyMessage = if (searchTerm.isNotEmpty()) stringResource(R.string.stations_search_no_results, searchTerm) else null,
+            reorderEnabled = searchTerm.isEmpty() && selectedFolder == null && filter != LIST_FILTER_FAVORITES,
+            emptyMessage = when {
+                searchTerm.isNotEmpty() -> stringResource(R.string.stations_search_no_results, searchTerm)
+                selectedFolder != null -> stringResource(R.string.folder_empty_message)
+                else -> null
+            },
             contentPadding = PaddingValues(
                 start = 12.dp,
                 end = 12.dp,
@@ -554,16 +601,102 @@ private fun StationsPane(
             header = { topBar(Modifier) },
         )
     }
+
+    if (showFolderManager) {
+        FolderManagerDialog(
+            folders = state.folders,
+            stationCounts = folderSizes,
+            onCreate = actions.onCreateFolder,
+            onRename = actions.onRenameFolder,
+            onDelete = { folderUuid ->
+                // The dialog stays open behind the confirmation, and a folder that was just
+                // renamed there is looked up again by its uuid rather than by a stale copy.
+                pendingFolderDelete = state.folders.firstOrNull { it.uuid == folderUuid }
+            },
+            onDismiss = { showFolderManager = false },
+        )
+    }
+
+    pendingFolderDelete?.let { folder ->
+        FolderDeleteDialog(
+            folderName = folder.name,
+            onConfirm = {
+                // A folder that is being emptied from view must not leave the list pointing
+                // at a filter that no longer exists.
+                if (filter == folder.uuid) onFilterChange(LIST_FILTER_ALL)
+                actions.onDeleteFolder(folder.uuid)
+            },
+            onDismiss = { pendingFolderDelete = null },
+        )
+    }
 }
 
-/* The top row: add-station, the all/favourites selector, and settings. */
+
+/* The folder the list is showing: how much is in it, and a way to start it playing. */
+@Composable
+private fun FolderHeaderBar(
+    folder: Folder,
+    stationCount: Int,
+    onPlayFolder: () -> Unit,
+    onRenameFolder: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_folder_24dp),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = folder.name,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 8.dp),
+            )
+            Text(
+                text = stringResource(R.string.folder_station_count, stationCount),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            IconButton(onClick = onPlayFolder) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_shortcut_play_circle_24dp),
+                    contentDescription = stringResource(R.string.folder_play_all),
+                )
+            }
+            IconButton(onClick = onRenameFolder) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_edit_24dp),
+                    contentDescription = stringResource(R.string.folders_title),
+                )
+            }
+        }
+    }
+}
+
+/* The top row: add-station, the filter chips (all, favourites, folders), and settings. */
 @Composable
 private fun StationsTopBar(
-    selectedTab: Int,
-    onSelect: (Int) -> Unit,
-    showTabs: Boolean,
+    folders: List<Folder>,
+    filter: String,
+    onSelectFilter: (String) -> Unit,
+    folderSizes: Map<String, Int>,
+    showFilters: Boolean,
     accentColor: Color,
     onAddStation: () -> Unit,
+    onManageFolders: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -583,11 +716,14 @@ private fun StationsTopBar(
             onClick = onAddStation,
         )
 
-        if (showTabs) {
-            FloatingTabBar(
-                selectedTab = selectedTab,
-                onSelect = onSelect,
+        if (showFilters) {
+            FilterChipRow(
+                folders = folders,
+                filter = filter,
+                onSelectFilter = onSelectFilter,
+                folderSizes = folderSizes,
                 accentColor = accentColor,
+                onManageFolders = onManageFolders,
                 modifier = Modifier.weight(1f),
             )
         } else {
@@ -599,6 +735,99 @@ private fun StationsTopBar(
             contentDescription = stringResource(R.string.fragment_settings_title),
             onClick = onOpenSettings,
         )
+    }
+}
+
+/*
+ * The filter above the station list: everything, the favourites, then one chip per folder.
+ * It scrolls sideways rather than wrapping - the number of folders is up to the user, and a
+ * row that grows downwards would push the station list off the screen.
+ */
+@Composable
+private fun FilterChipRow(
+    folders: List<Folder>,
+    filter: String,
+    onSelectFilter: (String) -> Unit,
+    folderSizes: Map<String, Int>,
+    accentColor: Color,
+    onManageFolders: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+    ) {
+        FilterChipItem(
+            label = stringResource(R.string.tab_stations_all),
+            selected = filter == LIST_FILTER_ALL,
+            onClick = { onSelectFilter(LIST_FILTER_ALL) },
+            accentColor = accentColor,
+        )
+        FilterChipItem(
+            label = stringResource(R.string.tab_stations_favorites),
+            selected = filter == LIST_FILTER_FAVORITES,
+            onClick = { onSelectFilter(LIST_FILTER_FAVORITES) },
+            accentColor = accentColor,
+        )
+        folders.forEach { folder ->
+            val count: Int = folderSizes[folder.uuid] ?: 0
+            FilterChipItem(
+                label = if (count > 0) "${folder.name}  $count" else folder.name,
+                selected = filter == folder.uuid,
+                onClick = { onSelectFilter(folder.uuid) },
+                accentColor = accentColor,
+            )
+        }
+        // Renaming, deleting and adding folders all live behind this one chip, so the row
+        // itself stays a plain choice of what to show.
+        IconButton(onClick = onManageFolders) {
+            Icon(
+                painter = painterResource(R.drawable.ic_folder_24dp),
+                contentDescription = stringResource(R.string.folders_title),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FilterChipItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    accentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    // Same light-wash-plus-full-color treatment as the player's playback button: a
+    // 15%-opacity tint behind the selected chip rather than a solid fill, with the label
+    // itself carrying the full color. accentColor is the current station's own color (its
+    // heart/stripe color), same as the playback button below -- falling back to primary
+    // exactly like that heart does when the station has none of its own.
+    val background by animateColorAsState(
+        targetValue = if (selected) accentColor.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+        label = "chipBackground",
+    )
+    val content by animateColorAsState(
+        targetValue = if (selected) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+        label = "chipContent",
+    )
+
+    Surface(shape = RoundedCornerShape(24.dp), color = background, modifier = modifier) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .clip(RoundedCornerShape(24.dp))
+                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLargeEmphasized,
+                color = content,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -666,78 +895,6 @@ private fun RoundBarButton(icon: Int, contentDescription: String, onClick: () ->
         IconButton(onClick = onClick) {
             Icon(painter = painterResource(icon), contentDescription = contentDescription)
         }
-    }
-}
-
-/* A floating pill that swaps the station list between all stations and favourites. */
-@Composable
-private fun FloatingTabBar(
-    selectedTab: Int,
-    onSelect: (Int) -> Unit,
-    accentColor: Color,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 4.dp,
-        modifier = modifier,
-    ) {
-        Row(modifier = Modifier.padding(4.dp)) {
-            FloatingTabBarItem(
-                label = stringResource(R.string.tab_stations_all),
-                selected = selectedTab == 0,
-                onClick = { onSelect(0) },
-                accentColor = accentColor,
-                modifier = Modifier.weight(1f),
-            )
-            FloatingTabBarItem(
-                label = stringResource(R.string.tab_stations_favorites),
-                selected = selectedTab == 1,
-                onClick = { onSelect(1) },
-                accentColor = accentColor,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun FloatingTabBarItem(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    accentColor: Color,
-    modifier: Modifier = Modifier,
-) {
-    // Same light-wash-plus-full-color treatment as the player's playback button: a
-    // 15%-opacity tint behind the selected tab rather than a solid fill, with the label
-    // itself carrying the full color. accentColor is the current station's own color (its
-    // heart/stripe color), same as the playback button below -- falling back to primary
-    // exactly like that heart does when the station has none of its own.
-    val background by animateColorAsState(
-        targetValue = if (selected) accentColor.copy(alpha = 0.15f) else Color.Transparent,
-        label = "tabBackground",
-    )
-    val content by animateColorAsState(
-        targetValue = if (selected) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-        label = "tabContent",
-    )
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(background)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(vertical = 12.dp),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLargeEmphasized,
-            color = content,
-            maxLines = 1,
-        )
     }
 }
 

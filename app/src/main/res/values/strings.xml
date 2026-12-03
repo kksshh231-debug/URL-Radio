@@ -55,6 +55,21 @@
     <string name="tab_stations_favorites">Favorites</string>
     <string name="stations_favorites_empty">No favorites yet. Swipe a station to the right to add it here.</string>
 
+    <!-- Folders -->
+    <string name="folders_title">Folders</string>
+    <string name="folders_empty">No folders yet. Create one above, then give a station a folder in its editor.</string>
+    <string name="folder_name_hint">Folder name</string>
+    <string name="folder_create">Create</string>
+    <string name="folder_name_taken">A folder with this name already exists.</string>
+    <string name="folder_rename">Rename folder</string>
+    <string name="folder_rename_save">Save name</string>
+    <string name="folder_delete">Delete folder</string>
+    <string name="folder_delete_message">Delete the folder “%1$s”? Its stations stay in your list, without a folder.</string>
+    <string name="folder_none">No folder</string>
+    <string name="folder_station_count">%1$d stations</string>
+    <string name="folder_play_all">Play this folder</string>
+    <string name="folder_empty_message">No stations in this folder yet. Long-press a station and pick a folder for it.</string>
+
     <!-- Player -->
     <string name="player_sheet_h2_station_metadata">Currently playing</string>
     <string name="player_sheet_h2_stream_url">Streaming link</string>

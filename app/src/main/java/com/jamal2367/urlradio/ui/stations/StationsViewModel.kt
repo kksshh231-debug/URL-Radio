@@ -224,6 +224,40 @@ class StationsViewModel(application: Application) : AndroidViewModel(application
         _collection.value = CollectionHelper.addStation(getApplication(), _collection.value, station)
     }
 
+    /* ---- folders ---- */
+
+    /**
+     * Folder changes are saved by CollectionHelper and announced like any other collection
+     * change, so the list, the player service and a second window all see them.
+     */
+    fun createFolder(name: String) {
+        val updated = CollectionHelper.addFolder(getApplication(), _collection.value, name) ?: return
+        _collection.value = updated
+        modificationDate = updated.modificationDate
+    }
+
+    fun renameFolder(folderUuid: String, name: String) {
+        val updated = CollectionHelper.renameFolder(getApplication(), _collection.value, folderUuid, name) ?: return
+        _collection.value = updated
+        modificationDate = updated.modificationDate
+    }
+
+    fun removeFolder(folderUuid: String) {
+        val updated = CollectionHelper.removeFolder(getApplication(), _collection.value, folderUuid)
+        _collection.value = updated
+        modificationDate = updated.modificationDate
+    }
+
+    fun setStationFolder(stationUuid: String, folderUuid: String) {
+        val updated = CollectionHelper.setStationFolder(getApplication(), _collection.value, stationUuid, folderUuid)
+        _collection.value = updated
+        modificationDate = updated.modificationDate
+    }
+
+    /* The stations of a folder, for "play this folder" */
+    fun folderStations(folderUuid: String): List<Station> =
+        CollectionHelper.getFolderStations(_collection.value, folderUuid)
+
     /* Adds several stations at once - duplicates are skipped, see CollectionHelper.addStations */
     fun addStations(stations: List<Station>): CollectionHelper.AddResult {
         val result = CollectionHelper.addStations(getApplication(), _collection.value, stations)
