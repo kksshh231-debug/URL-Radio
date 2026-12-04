@@ -173,7 +173,6 @@ fun PodcastLibraryScreen(
     // Where a subscription is being filed, by uuid; null while no picker is open.
     var filingPodcast by remember { mutableStateOf<Podcast?>(null) }
     var showFolderManager by remember { mutableStateOf(false) }
-    var showCreateFolder by remember { mutableStateOf(false) }
     var folderToEdit by remember { mutableStateOf<Folder?>(null) }
     var pendingFolderDelete by remember { mutableStateOf<Folder?>(null) }
 
@@ -238,7 +237,6 @@ fun PodcastLibraryScreen(
                             accentColor = MaterialTheme.colorScheme.primary,
                             allLabel = stringResource(R.string.folder_all_podcasts),
                             onSelectFilter = onFolderFilterChange,
-                            onCreateFolder = { showCreateFolder = true },
                             onFolderLongPress = { folderToEdit = it },
                             modifier = Modifier.weight(1f),
                         ) {
@@ -377,17 +375,6 @@ fun PodcastLibraryScreen(
                 }
             }
         }
-    }
-
-    if (showCreateFolder) {
-        FolderNameDialog(
-            title = stringResource(R.string.folder_add),
-            initialName = "",
-            takenNames = folders.map { it.name },
-            confirmLabel = stringResource(R.string.folder_create),
-            onConfirm = onCreateFolder,
-            onDismiss = { showCreateFolder = false },
-        )
     }
 
     folderToEdit?.let { folder ->

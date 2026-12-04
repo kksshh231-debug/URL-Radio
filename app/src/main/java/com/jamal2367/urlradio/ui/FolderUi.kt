@@ -60,9 +60,10 @@ import com.jamal2367.urlradio.ui.dialogs.WideDialogProperties
 const val FOLDER_FILTER_ALL: String = ""
 
 /**
- * The chips above a list: everything, then one chip per folder, then the chip that creates a
- * folder. It scrolls sideways rather than wrapping - the number of folders is up to the user,
- * and a row that grows downwards would push the list off the screen.
+ * The chips above a list: everything, then one chip per folder. It scrolls sideways rather than
+ * wrapping - the number of folders is up to the user, and a row that grows downwards would push
+ * the list off the screen. Making a folder lives in the folder manager the button beside this
+ * row opens, so the row ends with the last folder.
  *
  * [extraChips] is where a screen puts a chip of its own between "all" and the folders (the
  * station list's favourites); a long press on a folder chip asks to rename or delete it.
@@ -75,7 +76,6 @@ fun FolderChipRow(
     accentColor: Color,
     allLabel: String,
     onSelectFilter: (String) -> Unit,
-    onCreateFolder: () -> Unit,
     onFolderLongPress: (Folder) -> Unit,
     modifier: Modifier = Modifier,
     extraChips: (@Composable RowScope.() -> Unit)? = null,
@@ -102,7 +102,6 @@ fun FolderChipRow(
                 accentColor = accentColor,
             )
         }
-        FolderAddChip(onClick = onCreateFolder)
     }
 }
 
@@ -143,31 +142,6 @@ fun FolderChip(
                 style = MaterialTheme.typography.labelLargeEmphasized,
                 color = content,
                 maxLines = 1,
-            )
-        }
-    }
-}
-
-/* The chip that makes a folder, an add symbol in the shape of the chips beside it. */
-@Composable
-private fun FolderAddChip(onClick: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .clip(RoundedCornerShape(24.dp))
-                .clickable(onClick = onClick)
-                .height(AppHeaderSpec.ControlHeight)
-                .padding(horizontal = 12.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_add_24dp),
-                contentDescription = stringResource(R.string.folder_add),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
             )
         }
     }

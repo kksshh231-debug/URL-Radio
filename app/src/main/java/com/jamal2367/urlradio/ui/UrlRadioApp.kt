@@ -698,9 +698,8 @@ private fun StationsPane(
     }
     var showFolderManager by remember { mutableStateOf(false) }
     var pendingFolderDelete by remember { mutableStateOf<Folder?>(null) }
-    // The chip row's own two ways of managing a folder without opening the manager: the "+"
-    // chip makes one, a long press on a folder asks to rename or delete it.
-    var showCreateFolder by remember { mutableStateOf(false) }
+    // The chip row's own way of managing a folder without opening the manager: a long press on
+    // a folder asks to rename or delete it. Making a folder lives in the manager dialog.
     var folderToEdit by remember { mutableStateOf<Folder?>(null) }
 
     // Favourites are always sorted to the front of the collection (see
@@ -762,7 +761,6 @@ private fun StationsPane(
                             accentColor = accentColor,
                             allLabel = stringResource(R.string.tab_stations_all),
                             onSelectFilter = onFilterChange,
-                            onCreateFolder = { showCreateFolder = true },
                             onFolderLongPress = { folderToEdit = it },
                             modifier = Modifier.weight(1f),
                         ) {
@@ -900,19 +898,6 @@ private fun StationsPane(
                 actions.onDeleteFolder(folder.uuid)
             },
             onDismiss = { pendingFolderDelete = null },
-        )
-    }
-
-    if (showCreateFolder) {
-        FolderNameDialog(
-            title = stringResource(R.string.folder_add),
-            initialName = "",
-            takenNames = state.folders.map { it.name },
-            confirmLabel = stringResource(R.string.folder_create),
-            onConfirm = { name ->
-                actions.onCreateFolder(name)
-            },
-            onDismiss = { showCreateFolder = false },
         )
     }
 
