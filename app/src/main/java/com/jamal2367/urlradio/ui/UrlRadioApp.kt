@@ -696,6 +696,9 @@ private fun StationsPane(
     }
     var showFolderManager by remember { mutableStateOf(false) }
     var pendingFolderDelete by remember { mutableStateOf<Folder?>(null) }
+    // The station whose folder is being picked from its "⋮" menu. Holds the station itself
+    // rather than its uuid so the dialog can show which folder it is filed in right now.
+    var filingStation by remember { mutableStateOf<Station?>(null) }
     // The chip row's own way of managing a folder without opening the manager: a long press on
     // a folder asks to rename or delete it. Making a folder lives in the manager dialog.
     var folderToEdit by remember { mutableStateOf<Folder?>(null) }
@@ -834,6 +837,7 @@ private fun StationsPane(
             onDeleteRequest = onDeleteRequest,
             onToggleStarred = actions.onToggleStarred,
             onAssignFolder = { station, folderUuid -> actions.onAssignFolder(station.uuid, folderUuid) },
+            onMoveToFolderRequest = { filingStation = it },
             onMove = actions.onMove,
             onMoveFinished = actions.onMoveFinished,
             reorderEnabled = searchTerm.isEmpty() && selectedFolder == null && filter != LIST_FILTER_FAVORITES,
@@ -874,6 +878,21 @@ private fun StationsPane(
                 pendingFolderDelete = state.folders.firstOrNull { it.uuid == folderUuid }
             },
             onDismiss = { showFolderManager = false },
+        )
+    }
+
+    // Filing one station from its "⋮" menu: the same picker the subscription card opens,
+    // listing "no folder" first so a station can be taken back out again.
+    filingStation?.let { station ->
+        FolderPickerDialog(
+            title = stringResource(R.string.podcast_move_to_folder),
+            folders = state.folders,
+            selectedFolderId = station.folderId,
+            onSelect = { folderUuid ->
+                actions.onAssignFolder(station.uuid, folderUuid)
+                filingStation = null
+            },
+            onDismiss = { filingStation = null },
         )
     }
 

@@ -39,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -87,6 +88,9 @@ fun StationCard(
     editStreamUrisEnabled: Boolean,
     onTogglePlayback: () -> Unit,
     onToggleEditor: () -> Unit,
+    onToggleStarred: () -> Unit,
+    onMoveToFolder: () -> Unit,
+    onDeleteRequest: () -> Unit,
     onSave: (name: String, streamUri: String) -> Unit,
     onCancelEdit: () -> Unit,
     onChangeImage: () -> Unit,
@@ -100,6 +104,9 @@ fun StationCard(
     // marker read as the one accent color for a station rather than two different ones.
     val accentColor = if (station.imageColor != -1) Color(station.imageColor)
     else MaterialTheme.colorScheme.primary
+    // The station menu, the same "⋮" the subscription card carries: everything a tap on the
+    // row cannot do is in here, so nothing has to be guessed from a gesture.
+    var menuOpen by remember { mutableStateOf(false) }
     Card(
         shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -122,7 +129,11 @@ fun StationCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
+                    // The same 8dp at the end whether or not the row is playing: the
+                    // playing station's accent stripe takes the last 8dp of the card, so the
+                    // buttons stop just short of it -- and starting a station does not shift
+                    // them sideways.
+                    .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
             ) {
                 // While the editor is open a tap on the cover offers the two ways to change
                 // the image: a picture from the gallery or a logo from an address.
@@ -187,10 +198,9 @@ fun StationCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f)
-                        // With a heart the name stops 8dp short of it; without one there is
-                        // nothing to keep clear of, so the name runs out to the row's own
-                        // 8dp padding.
-                        .padding(start = 8.dp, end = if (station.starred) 8.dp else 0.dp)
+                        // The name always stops 8dp short of the trailing buttons, heart or
+                        // not, so a long name never runs into the play button.
+                        .padding(start = 8.dp, end = 8.dp)
                         // The cover and the name stay visually silent when tapped: no ripple,
                         // no hover highlight. Only the free area of the row still reacts.
                         .combinedClickable(
@@ -223,7 +233,79 @@ fun StationCard(
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+
+                // Play / pause for this station, built like the subscription card's button: a
+                // light wash of the accent color with the icon at full strength. Nothing
+                // plays here unless this very station is the live one, so a tap on a silent
+                // row starts it and a tap on the playing row stops it.
+                Box(contentAlignment = Alignment.Center) {
+                    Surface(
+                        shape = CircleShape,
+                        color = accentColor.copy(alpha = 0.15f),
+                    ) {
+                        IconButton(onClick = onTogglePlayback) {
+                            Icon(
+                                painter = painterResource(
+                                    if (isPlaying) R.drawable.ic_pause_24dp
+                                    else R.drawable.ic_player_play_symbol_42dp
+                                ),
+                                contentDescription = stringResource(R.string.descr_player_playback_button),
+                                tint = accentColor,
+                            )
+                        }
+                    }
+                }
+
+                // The station's own actions. Kept as a sibling of the play button rather than
+                // behind a long press, so favourite / folder / edit / delete are reachable
+                // without touching the swipe and drag gestures on the row.
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_more_vert_24dp),
+                            contentDescription = stringResource(R.string.station_menu),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(
+                                        if (station.starred) R.string.podcast_star_remove
+                                        else R.string.podcast_star_add
+                                    )
+                                )
+                            },
+                            onClick = {
+                                menuOpen = false
+                                onToggleStarred()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.podcast_move_to_folder)) },
+                            onClick = {
+                                menuOpen = false
+                                onMoveToFolder()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.station_edit)) },
+                            onClick = {
+                                menuOpen = false
+                                onToggleEditor()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.station_remove)) },
+                            onClick = {
+                                menuOpen = false
+                                onDeleteRequest()
+                            },
+                        )
+                    }
                 }
             }
                 }

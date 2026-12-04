@@ -7,6 +7,7 @@
     <!-- Accessibility Descriptions -->
     <string name="descr_app_icon">App icon depicting an old radio</string>
     <string name="descr_card_starred_station">Starred station</string>
+    <string name="station_menu">Station options</string>
     <string name="descr_card_starred_podcast">Starred podcast</string>
     <string name="descr_expanded_player_metadata_copy_button">Copy the now playing information</string>
     <string name="descr_expanded_player_metadata_next_button">Next now playing metadata entry</string>
@@ -242,6 +243,8 @@
     <string name="podcast_remove_confirm">Unsubscribe</string>
     <string name="podcast_remove_message">Unsubscribe from “%1$s”? Its episodes and listening positions are removed. The next subscription to this feed starts fresh.</string>
     <string name="podcast_menu">Podcast options</string>
+    <string name="station_edit">Edit</string>
+    <string name="station_remove">Remove</string>
     <string name="podcast_back">Back to subscriptions</string>
     <string name="podcast_empty_title">No podcasts yet</string>
     <string name="podcast_empty_message">Paste a podcast RSS address and its episodes show up here - tap one to listen, and it carries on where you stopped.</string>

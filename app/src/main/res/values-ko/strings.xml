@@ -2,6 +2,7 @@
 <resources>
     <string name="descr_app_icon">오래된 라디오가 그려진 앱 아이콘</string>
     <string name="descr_card_starred_station">즐겨찾는 방송국</string>
+    <string name="station_menu">방송국 메뉴</string>
     <string name="descr_card_starred_podcast">즐겨찾는 팟캐스트</string>
     <string name="descr_expanded_player_metadata_copy_button">현재 곡 정보 복사</string>
     <string name="descr_expanded_player_metadata_next_button">곡 기록의 다음 항목</string>
@@ -209,6 +210,8 @@
     <string name="podcast_remove_confirm">구독 취소</string>
     <string name="podcast_remove_message">‘%1$s’ 구독을 취소할까요? 에피소드와 들은 위치가 함께 지워집니다.</string>
     <string name="podcast_menu">팟캐스트 메뉴</string>
+    <string name="station_edit">편집</string>
+    <string name="station_remove">삭제</string>
     <string name="podcast_back">구독 목록으로</string>
     <string name="podcast_empty_title">구독한 팟캐스트가 없습니다</string>
     <string name="podcast_empty_message">팟캐스트 RSS 주소를 넣으면 에피소드가 여기에 나타납니다. 하나를 누르면 재생되고, 멈춘 곳에서 이어집니다.</string>

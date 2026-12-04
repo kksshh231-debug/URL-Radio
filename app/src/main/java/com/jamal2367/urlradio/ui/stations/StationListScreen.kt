@@ -125,6 +125,7 @@ fun StationListScreen(
     onDeleteRequest: (Station) -> Unit,
     onToggleStarred: (Station) -> Unit,
     onAssignFolder: (Station, String) -> Unit,
+    onMoveToFolderRequest: (Station) -> Unit,
     onMove: (Int, Int) -> Boolean,
     onMoveFinished: () -> Unit,
     contentPadding: PaddingValues,
@@ -314,6 +315,9 @@ fun StationListScreen(
                     onDeleteRequest = { onDeleteRequest(station) },
                     onToggleStarred = { onToggleStarred(station) },
                     onAssignFolder = { folderUuid -> onAssignFolder(station, folderUuid) },
+                    // The card's "⋮" asks the pane to show the folder picker; the card itself
+                    // stays free of dialogs, exactly like the subscription card.
+                    onMoveToFolder = { onMoveToFolderRequest(station) },
                     dragModifier = dragModifier,
                     // Everything here is scoped to an actual drag. Ordinary scrolling gets a
                     // bare Modifier: no render layer, no z-order, and above all no placement
@@ -366,6 +370,7 @@ private fun SwipeableStationRow(
     onDeleteRequest: () -> Unit,
     onToggleStarred: () -> Unit,
     onAssignFolder: (String) -> Unit,
+    onMoveToFolder: () -> Unit,
     modifier: Modifier = Modifier,
     dragModifier: Modifier = Modifier,
 ) {
@@ -475,6 +480,9 @@ private fun SwipeableStationRow(
             editStreamUrisEnabled = editStreamUrisEnabled,
             onTogglePlayback = onTogglePlayback,
             onToggleEditor = onToggleEditor,
+            onToggleStarred = onToggleStarred,
+            onMoveToFolder = onMoveToFolder,
+            onDeleteRequest = onDeleteRequest,
             onSave = onSave,
             onCancelEdit = onCancelEdit,
             onChangeImage = onChangeImage,
