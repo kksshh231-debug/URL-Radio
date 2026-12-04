@@ -551,7 +551,6 @@ class MainActivity : ComponentActivity() {
                         onAddFeed = { address -> podcastsViewModel.addFeed(address) },
                         onSearchPodcasts = { term -> podcastsViewModel.searchPodcasts(term) },
                         onRefresh = { uuid -> podcastsViewModel.refresh(uuid) },
-                        onRefreshAll = podcastsViewModel::refreshAll,
                         onRemove = podcastsViewModel::remove,
                         onImportOpml = { launchOpmlPicker() },
                         onCreateFolder = podcastsViewModel::createFolder,

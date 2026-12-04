@@ -192,7 +192,6 @@ data class PodcastActions(
     /** Looks a name up in the podcast catalogue: the shows it knows, or why none came back. */
     val onSearchPodcasts: suspend (String) -> PodcastSearchOutcome,
     val onRefresh: (String) -> Unit,
-    val onRefreshAll: () -> Unit,
     val onRemove: (String) -> Unit,
     val onToggleEpisode: (Podcast, PodcastEpisode) -> Unit,
     /** Opens the file picker for an OPML subscription list. */
@@ -657,7 +656,6 @@ private fun ContentPane(
             onOpenPodcast = { opened -> onOpenPodcast(opened.uuid) },
             onToggleEpisode = actions.podcasts.onToggleEpisode,
             onRefresh = { refreshed -> actions.podcasts.onRefresh(refreshed.uuid) },
-            onRefreshAll = actions.podcasts.onRefreshAll,
             onRemove = { removed -> actions.podcasts.onRemove(removed.uuid) },
             onCreateFolder = actions.podcasts.onCreateFolder,
             onRenameFolder = actions.podcasts.onRenameFolder,

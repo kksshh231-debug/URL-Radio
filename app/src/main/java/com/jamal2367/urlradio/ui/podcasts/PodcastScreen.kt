@@ -46,7 +46,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -118,7 +117,6 @@ fun PodcastLibraryScreen(
     onOpenPodcast: (Podcast) -> Unit,
     onToggleEpisode: (Podcast, PodcastEpisode) -> Unit,
     onRefresh: (Podcast) -> Unit,
-    onRefreshAll: () -> Unit,
     onRemove: (Podcast) -> Unit,
     onCreateFolder: (String) -> Unit,
     onRenameFolder: (String, String) -> Unit,
@@ -145,27 +143,30 @@ fun PodcastLibraryScreen(
     }
     val selectedFolderName: String = folders.firstOrNull { it.uuid == folderFilter }?.name.orEmpty()
 
-    LazyColumn(
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        item(key = "header") {
-            // The same header the radio screen draws: switch on the left, settings at the far
-            // end, and this screen's own controls in the row under it - the one "+" button,
-            // the folder chips, the folder manager and the refresh-all button, in the same
-            // order and the same 48dp height the radio row uses.
-            AppHeader(
-                podcastsSelected = true,
-                onSelectRadio = onOpenRadio,
-                onSelectPodcasts = {},
-                onOpenSettings = onOpenSettings,
-            ) {
-                HeaderCircleButton(
-                    icon = R.drawable.ic_add_24dp,
-                    contentDescription = stringResource(R.string.podcast_add_title),
-                    onClick = onAddFeed,
-                )
+    // The header is the same whatever the list holds, so it is written once: the switch on the
+    // left, settings at the far end, and this screen's own controls in the row under it - the
+    // one "+" button, the folder chips and the folder manager, in the same order and the same
+    // 48dp height the radio row uses.
+    //
+    // With nothing subscribed and no folder yet, the row is the "+" alone, exactly as the
+    // radio's is before the first station: chips to filter and a folder manager would have
+    // nothing to act on. Refreshing all feeds is in the settings, not here.
+    val header: @Composable (Modifier) -> Unit = { headerModifier ->
+        AppHeader(
+            podcastsSelected = true,
+            onSelectRadio = onOpenRadio,
+            onSelectPodcasts = {},
+            onOpenSettings = onOpenSettings,
+            modifier = headerModifier,
+        ) {
+            HeaderCircleButton(
+                icon = R.drawable.ic_add_24dp,
+                contentDescription = stringResource(R.string.podcast_add_title),
+                onClick = onAddFeed,
+            )
+            if (podcasts.isEmpty() && folders.isEmpty()) {
+                Spacer(modifier = Modifier.weight(1f))
+            } else {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(AppHeaderSpec.ControlGap),
@@ -187,64 +188,83 @@ fun PodcastLibraryScreen(
                         contentDescription = stringResource(R.string.folders_title),
                         onClick = { showFolderManager = true },
                     )
-                    HeaderCircleButton(
-                        icon = R.drawable.ic_refresh_24dp,
-                        contentDescription = stringResource(R.string.podcast_refresh_all),
-                        onClick = onRefreshAll,
-                        enabled = refreshing.isEmpty() && importProgress == null,
-                    )
                 }
             }
         }
+    }
 
-        // An OPML file can hold a few hundred feeds; this is where their arrival shows
-        // instead of a screen that looks frozen for a couple of minutes.
-        importProgress?.let { running ->
-            item(key = "opml-import") {
-                OpmlImportRow(running)
+    if (podcasts.isEmpty()) {
+        // Before the first subscription this screen does not scroll, exactly as the radio's
+        // does before the first station: the header at the top, and the empty state in the
+        // middle of what is left under it. The "+" in the header is the one way in - it is
+        // not repeated as a button in the middle of the screen.
+        Column(modifier = Modifier.fillMaxSize()) {
+            header(Modifier.padding(horizontal = 12.dp))
+
+            importProgress?.let { running ->
+                OpmlImportRow(running, Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+            }
+
+            Box(modifier = Modifier.weight(1f)) {
+                PodcastEmptyState(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 24.dp),
+                )
             }
         }
+    } else {
+        LazyColumn(
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(key = "header") {
+                header(Modifier)
+            }
 
-        if (podcasts.isEmpty()) {
-            item(key = "empty") {
-                PodcastEmptyState(
-                    onAddFeed = onAddFeed,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 40.dp),
-                )
+            // An OPML file can hold a few hundred feeds; this is where their arrival shows
+            // instead of a screen that looks frozen for a couple of minutes.
+            importProgress?.let { running ->
+                item(key = "opml-import") {
+                    OpmlImportRow(running)
+                }
             }
-        } else if (visiblePodcasts.isEmpty()) {
-            item(key = "empty-folder") {
-                Text(
-                    text = stringResource(R.string.podcast_empty_folder_message),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 32.dp),
-                )
-            }
-        } else {
-            items(items = visiblePodcasts, key = { it.uuid }) { podcast ->
-                PodcastCard(
-                    podcast = podcast,
-                    // While one folder is showing, its name on every card would only repeat
-                    // the chip that is already selected.
-                    folderName = if (folderFilter == FOLDER_FILTER_ALL) {
-                        folders.firstOrNull { it.uuid == podcast.folderId }?.name.orEmpty()
-                    } else {
-                        ""
-                    },
-                    progress = progress,
-                    refreshing = podcast.uuid in refreshing,
-                    playingEpisodeId = playingEpisodeId,
-                    isPlaying = isPlaying,
-                    onOpen = { onOpenPodcast(podcast) },
-                    onRefresh = { onRefresh(podcast) },
-                    onToggleEpisode = { episode -> onToggleEpisode(podcast, episode) },
-                    onMoveToFolder = { filingPodcast = podcast },
-                    onRemoveRequest = { pendingRemove = podcast },
-                )
+
+            if (visiblePodcasts.isEmpty()) {
+                item(key = "empty-folder") {
+                    Text(
+                        text = stringResource(R.string.podcast_empty_folder_message),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 32.dp),
+                    )
+                }
+            } else {
+                items(items = visiblePodcasts, key = { it.uuid }) { podcast ->
+                    PodcastCard(
+                        podcast = podcast,
+                        // While one folder is showing, its name on every card would only repeat
+                        // the chip that is already selected.
+                        folderName = if (folderFilter == FOLDER_FILTER_ALL) {
+                            folders.firstOrNull { it.uuid == podcast.folderId }?.name.orEmpty()
+                        } else {
+                            ""
+                        },
+                        progress = progress,
+                        refreshing = podcast.uuid in refreshing,
+                        playingEpisodeId = playingEpisodeId,
+                        isPlaying = isPlaying,
+                        onOpen = { onOpenPodcast(podcast) },
+                        onRefresh = { onRefresh(podcast) },
+                        onToggleEpisode = { episode -> onToggleEpisode(podcast, episode) },
+                        onMoveToFolder = { filingPodcast = podcast },
+                        onRemoveRequest = { pendingRemove = podcast },
+                    )
+                }
             }
         }
     }
@@ -329,7 +349,7 @@ fun PodcastLibraryScreen(
  */
 
 @Composable
-private fun OpmlImportRow(progress: OpmlImportProgress) {
+private fun OpmlImportRow(progress: OpmlImportProgress, modifier: Modifier = Modifier) {
     val fraction: Float = if (progress.total > 0) {
         progress.done.toFloat() / progress.total.toFloat()
     } else {
@@ -338,7 +358,7 @@ private fun OpmlImportRow(progress: OpmlImportProgress) {
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 14.dp)) {
             Text(
@@ -506,7 +526,7 @@ private fun PodcastCard(
 }
 
 @Composable
-private fun PodcastEmptyState(onAddFeed: () -> Unit, modifier: Modifier = Modifier) {
+private fun PodcastEmptyState(modifier: Modifier = Modifier) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.fillMaxWidth(),
@@ -530,20 +550,6 @@ private fun PodcastEmptyState(onAddFeed: () -> Unit, modifier: Modifier = Modifi
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp),
         )
-        FilledTonalButton(
-            onClick = onAddFeed,
-            modifier = Modifier.padding(top = 20.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_add_24dp),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = stringResource(R.string.podcast_add_title),
-                modifier = Modifier.padding(start = 8.dp),
-            )
-        }
     }
 }
 
