@@ -22,9 +22,11 @@
 package com.jamal2367.urlradio.ui.podcasts
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +36,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,22 +54,32 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -92,6 +105,25 @@ import com.jamal2367.urlradio.ui.dialogs.FolderManagerDialog
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sign
+import kotlinx.coroutines.launch
+
+/* ---- the card's swipe, the station list's own ---- */
+
+/**
+ * How far a swipe on a subscription card has to actually travel before favouriting/removing
+ * locks in -- the station row's own 200dp, so a swipe commits after the same effort on either
+ * screen.
+ */
+private val SwipeCommitDistance = 200.dp
+
+/** The fraction of the finger's travel the card moves by while below [SwipeCommitDistance]. */
+private const val SwipeResistance = 0.2f
+
+/** The lighter fraction applied to travel beyond [SwipeCommitDistance]. */
+private const val SwipePostCommitResistance = 0.9f
 
 /** What the player shows while a podcast episode plays. */
 data class PodcastNowPlaying(
@@ -316,26 +348,32 @@ fun PodcastLibraryScreen(
                 }
             } else {
                 items(items = visiblePodcasts, key = { it.uuid }) { podcast ->
-                    PodcastCard(
-                        podcast = podcast,
-                        // While one folder is showing, its name on every card would only repeat
-                        // the chip that is already selected.
-                        folderName = if (folderFilter == FOLDER_FILTER_ALL) {
-                            folders.firstOrNull { it.uuid == podcast.folderId }?.name.orEmpty()
-                        } else {
-                            ""
-                        },
-                        progress = progress,
-                        refreshing = podcast.uuid in refreshing,
-                        playingEpisodeId = playingEpisodeId,
-                        isPlaying = isPlaying,
-                        onOpen = { onOpenPodcast(podcast) },
-                        onRefresh = { onRefresh(podcast) },
+                    SwipeablePodcastRow(
                         onToggleStarred = { onToggleStarred(podcast) },
-                        onToggleEpisode = { episode -> onToggleEpisode(podcast, episode) },
-                        onMoveToFolder = { filingPodcast = podcast },
-                        onRemoveRequest = { pendingRemove = podcast },
-                    )
+                        onDeleteRequest = { pendingRemove = podcast },
+                    ) { cardModifier ->
+                        PodcastCard(
+                            podcast = podcast,
+                            // While one folder is showing, its name on every card would only repeat
+                            // the chip that is already selected.
+                            folderName = if (folderFilter == FOLDER_FILTER_ALL) {
+                                folders.firstOrNull { it.uuid == podcast.folderId }?.name.orEmpty()
+                            } else {
+                                ""
+                            },
+                            progress = progress,
+                            refreshing = podcast.uuid in refreshing,
+                            playingEpisodeId = playingEpisodeId,
+                            isPlaying = isPlaying,
+                            onOpen = { onOpenPodcast(podcast) },
+                            onRefresh = { onRefresh(podcast) },
+                            onToggleStarred = { onToggleStarred(podcast) },
+                            onToggleEpisode = { episode -> onToggleEpisode(podcast, episode) },
+                            onMoveToFolder = { filingPodcast = podcast },
+                            onRemoveRequest = { pendingRemove = podcast },
+                            modifier = cardModifier,
+                        )
+                    }
                 }
             }
         }
@@ -463,6 +501,155 @@ private fun OpmlImportRow(progress: OpmlImportProgress, modifier: Modifier = Mod
     }
 }
 
+/**
+ * The subscription card, wrapped in the station list's own swipe: towards the start (right in
+ * LTR) favourites the show, towards the end (left in LTR) asks to unsubscribe behind the same
+ * confirmation dialog the "⋮" menu opens. The gesture is the station row's, copied whole -
+ * same commit distance, same resistance on either side of it, same haptic when it arms, and
+ * the card always springing back to where it was, so nothing is ever removed straight from a
+ * swipe.
+ */
+@Composable
+private fun SwipeablePodcastRow(
+    onToggleStarred: () -> Unit,
+    onDeleteRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (Modifier) -> Unit,
+) {
+    // rawOffset is the finger's actual, unresisted travel -- what decides direction and whether
+    // the commit distance has been cleared -- while visualOffset is what the card is drawn at,
+    // which lags behind under resistance so the card keeps following the finger instead of
+    // ever stopping dead.
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val haptics = LocalHapticFeedback.current
+    val coroutineScope = rememberCoroutineScope()
+    val commitDistancePx = with(density) { SwipeCommitDistance.toPx() }
+    val visualOffsetAtCommitPx = commitDistancePx * SwipeResistance
+
+    var rawOffset by remember { mutableFloatStateOf(0f) }
+    var lockedIn by remember { mutableStateOf(false) }
+    val visualOffset = remember { Animatable(0f) }
+
+    // A function, not a val: pointerInput(Unit) below sets its gesture callbacks up exactly
+    // once, so anything a callback closes over has to be re-read live rather than captured as a
+    // plain value -- a val computed out here would freeze at rawOffset == 0f (Settled) on the
+    // very first composition and every later swipe would still see that same stale value.
+    fun directionOf(offset: Float): SwipeToDismissBoxValue = when {
+        offset == 0f -> SwipeToDismissBoxValue.Settled
+        (offset > 0f) == (layoutDirection == LayoutDirection.Ltr) -> SwipeToDismissBoxValue.StartToEnd
+        else -> SwipeToDismissBoxValue.EndToStart
+    }
+
+    // Used by PodcastSwipeBackground below, which recomposes on every rawOffset change, so a
+    // plain val is live here and fine.
+    val direction = directionOf(rawOffset)
+
+    fun settle(committed: Boolean) {
+        // Towards the start (right in LTR) favourites; towards the end (left in LTR) asks to
+        // remove -- the removal itself still waits for the confirmation dialog.
+        if (committed) {
+            when (directionOf(rawOffset)) {
+                SwipeToDismissBoxValue.StartToEnd -> onToggleStarred()
+                SwipeToDismissBoxValue.EndToStart -> onDeleteRequest()
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+        }
+        rawOffset = 0f
+        lockedIn = false
+        coroutineScope.launch { visualOffset.animateTo(0f) }
+    }
+
+    Box(
+        modifier = modifier.pointerInput(Unit) {
+            detectHorizontalDragGestures(
+                onDragStart = {
+                    rawOffset = 0f
+                    lockedIn = false
+                },
+                onDragEnd = { settle(committed = lockedIn) },
+                onDragCancel = { settle(committed = false) },
+                onHorizontalDrag = { change, dragAmount ->
+                    change.consume()
+                    rawOffset += dragAmount
+                    val pastCommitDistance = abs(rawOffset) >= commitDistancePx
+                    if (pastCommitDistance && !lockedIn) {
+                        lockedIn = true
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    } else if (!pastCommitDistance && lockedIn) {
+                        lockedIn = false
+                    }
+                    // Continuous at the handover on purpose: at exactly commitDistancePx both
+                    // branches agree, so crossing it changes how much further dragging moves
+                    // the card, not where the card already is.
+                    val target = if (lockedIn) {
+                        val excess = abs(rawOffset) - commitDistancePx
+                        sign(rawOffset) * (visualOffsetAtCommitPx + excess * SwipePostCommitResistance)
+                    } else {
+                        rawOffset * SwipeResistance
+                    }
+                    coroutineScope.launch { visualOffset.snapTo(target) }
+                },
+            )
+        },
+        propagateMinConstraints = true,
+    ) {
+        PodcastSwipeBackground(
+            direction = direction,
+            modifier = Modifier.matchParentSize(),
+        )
+        content(
+            Modifier.offset { IntOffset(visualOffset.value.roundToInt(), 0) }
+        )
+    }
+}
+
+@Composable
+private fun PodcastSwipeBackground(
+    direction: SwipeToDismissBoxValue,
+    modifier: Modifier = Modifier,
+) {
+    val isDelete = direction == SwipeToDismissBoxValue.EndToStart
+    val isStar = direction == SwipeToDismissBoxValue.StartToEnd
+    if (!isDelete && !isStar) return
+
+    // The card's own shape stays behind it: the delete side keeps its error color, the
+    // favourite side the app's accent - a subscription has no per-show color to pick up, so
+    // it always uses the primary one.
+    val accent = MaterialTheme.colorScheme.primary
+    val background = if (isDelete) MaterialTheme.colorScheme.errorContainer
+    else accent.copy(alpha = 0.15f)
+    val tint = if (isDelete) MaterialTheme.colorScheme.onErrorContainer else accent
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (isDelete) Arrangement.End else Arrangement.Start,
+        modifier = modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(background)
+            .padding(horizontal = 24.dp),
+    ) {
+        // The same badge shape a starred subscription shows beside its name: a light circle in
+        // the icon's own color, the icon at full strength on top.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(tint.copy(alpha = 0.15f)),
+        ) {
+            Icon(
+                painter = painterResource(
+                    if (isDelete) R.drawable.ic_remove_circle_24dp else R.drawable.ic_favorite_24dp
+                ),
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun PodcastCard(
@@ -478,6 +665,7 @@ private fun PodcastCard(
     onToggleEpisode: (PodcastEpisode) -> Unit,
     onMoveToFolder: () -> Unit,
     onRemoveRequest: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val newest: PodcastEpisode? = podcast.newestEpisode()
@@ -486,7 +674,7 @@ private fun PodcastCard(
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .combinedClickable(
                 onClick = onOpen,
