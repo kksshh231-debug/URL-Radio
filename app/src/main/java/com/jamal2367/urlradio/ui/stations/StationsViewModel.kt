@@ -254,10 +254,6 @@ class StationsViewModel(application: Application) : AndroidViewModel(application
         modificationDate = updated.modificationDate
     }
 
-    /* The stations of a folder, for "play this folder" */
-    fun folderStations(folderUuid: String): List<Station> =
-        CollectionHelper.getFolderStations(_collection.value, folderUuid)
-
     /* Adds several stations at once - duplicates are skipped, see CollectionHelper.addStations */
     fun addStations(stations: List<Station>): CollectionHelper.AddResult {
         val result = CollectionHelper.addStations(getApplication(), _collection.value, stations)

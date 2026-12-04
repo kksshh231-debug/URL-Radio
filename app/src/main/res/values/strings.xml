@@ -72,7 +72,6 @@
     <string name="folder_delete_message">Delete the folder “%1$s”? Its stations stay in your list, without a folder.</string>
     <string name="folder_none">No folder</string>
     <string name="folder_station_count">%1$d stations</string>
-    <string name="folder_play_all">Play this folder</string>
     <string name="folder_empty_message">No stations in this folder yet. Long-press a station and pick a folder for it.</string>
 
     <!-- Player -->

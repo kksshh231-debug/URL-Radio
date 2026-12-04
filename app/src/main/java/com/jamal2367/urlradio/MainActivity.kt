@@ -458,9 +458,6 @@ class MainActivity : ComponentActivity() {
                     onAssignFolder = { stationUuid, folderUuid ->
                         stationsViewModel.setStationFolder(stationUuid, folderUuid)
                     },
-                    onPlayFolder = { folderUuid ->
-                        stationsViewModel.folderStations(folderUuid).firstOrNull()?.let { playback.play(it) }
-                    },
                     onMove = stationsViewModel::moveStation,
                     onMoveFinished = stationsViewModel::persistOrder,
                     onAddStation = { showFindDialog = true },

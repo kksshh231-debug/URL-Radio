@@ -152,11 +152,6 @@ object CollectionHelper {
         getFolder(collection, folderUuid)?.name.orEmpty()
 
 
-    /* Stations filed in a folder, in collection order (favourites first, as sorted) */
-    fun getFolderStations(collection: Collection, folderUuid: String): List<Station> =
-        collection.stations.filter { it.folderId == folderUuid }
-
-
     /* Number of stations in every folder, by folder uuid */
     fun getFolderSizes(collection: Collection): Map<String, Int> =
         collection.stations.groupingBy { it.folderId }.eachCount()

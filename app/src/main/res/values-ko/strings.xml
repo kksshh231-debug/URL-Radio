@@ -57,7 +57,6 @@
     <string name="folder_delete_message">‘%1$s’ 폴더를 삭제할까요? 방송국은 폴더 없이 목록에 그대로 남습니다.</string>
     <string name="folder_none">폴더 없음</string>
     <string name="folder_station_count">방송국 %1$d개</string>
-    <string name="folder_play_all">이 폴더 재생</string>
     <string name="folder_empty_message">이 폴더에 아직 방송국이 없습니다. 방송국을 길게 눌러 폴더를 지정하세요.</string>
     <string name="folder_add">폴더 추가</string>
     <string name="folders_empty_podcasts">아직 폴더가 없습니다. 위의 + 칩으로 새로 만들고, 팟캐스트 메뉴에서 폴더를 지정하세요.</string>

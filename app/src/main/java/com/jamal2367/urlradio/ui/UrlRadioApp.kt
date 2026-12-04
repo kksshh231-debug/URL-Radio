@@ -29,10 +29,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -74,7 +72,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.text.Normalizer
 import kotlinx.coroutines.delay
@@ -168,8 +165,6 @@ data class AppActions(
     val onDeleteFolder: (String) -> Unit,
     /** Files a station in a folder; an empty folder uuid takes it out of every folder. */
     val onAssignFolder: (String, String) -> Unit,
-    /** Starts the first station of a folder. */
-    val onPlayFolder: (String) -> Unit,
     val onAddStation: () -> Unit,
     val onCopy: (CharSequence) -> Unit,
     val onCopyFullHistory: () -> Unit,
@@ -798,15 +793,6 @@ private fun StationsPane(
                     modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
                 )
             }
-            if (selectedFolder != null && filterStations.isNotEmpty()) {
-                FolderHeaderBar(
-                    folder = selectedFolder,
-                    stationCount = filterStations.size,
-                    onPlayFolder = { actions.onPlayFolder(selectedFolder.uuid) },
-                    onRenameFolder = { showFolderManager = true },
-                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
-                )
-            }
         }
     }
 
@@ -922,60 +908,6 @@ private fun StationsPane(
     }
 }
 
-
-/* The folder the list is showing: how much is in it, and a way to start it playing. */
-@Composable
-private fun FolderHeaderBar(
-    folder: Folder,
-    stationCount: Int,
-    onPlayFolder: () -> Unit,
-    onRenameFolder: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_folder_24dp),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-            Text(
-                text = folder.name,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 8.dp),
-            )
-            Text(
-                text = stringResource(R.string.folder_station_count, stationCount),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            IconButton(onClick = onPlayFolder) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_shortcut_play_circle_24dp),
-                    contentDescription = stringResource(R.string.folder_play_all),
-                )
-            }
-            IconButton(onClick = onRenameFolder) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_edit_24dp),
-                    contentDescription = stringResource(R.string.folders_title),
-                )
-            }
-        }
-    }
-}
 
 /* True when every word of the search term occurs in the name - "jazz bay" finds "Bayern Jazz". */
 private fun matchesSearch(name: String, term: String): Boolean {
