@@ -20,6 +20,8 @@
     <string name="dialog_find_station_button_add_count">추가 (%1$d)</string>
     <string name="dialog_find_station_empty_hint">방송국 이름 검색 또는 스트림 주소 붙여넣기.</string>
     <string name="dialog_find_station_hint">이름 또는 스트림 주소</string>
+    <string name="dialog_find_station_m3u_import">M3U 파일 통으로 추가</string>
+    <string name="dialog_find_station_m3u_message">여러 방송국이 담긴 .m3u 또는 .pls 재생목록을 고르면 담긴 방송국을 한 번에 추가합니다. 폴더 정보(#EXTGRP)도 함께 살아납니다.</string>
     <string name="dialog_find_station_no_results">결과가 없습니다.</string>
     <string name="dialog_find_station_title">방송국 찾기</string>
     <string name="dialog_generic_button_cancel">취소</string>
@@ -54,6 +56,11 @@
     <string name="folder_station_count">방송국 %1$d개</string>
     <string name="folder_play_all">이 폴더 재생</string>
     <string name="folder_empty_message">이 폴더에 아직 방송국이 없습니다. 방송국을 길게 눌러 폴더를 지정하세요.</string>
+    <string name="folder_add">폴더 추가</string>
+    <string name="folders_empty_podcasts">아직 폴더가 없습니다. 위의 + 칩으로 새로 만들고, 팟캐스트 메뉴에서 폴더를 지정하세요.</string>
+    <string name="folder_podcast_count">구독 %1$d개</string>
+    <string name="folder_delete_podcast_message">‘%1$s’ 폴더를 삭제할까요? 구독은 폴더 없이 목록에 그대로 남습니다.</string>
+    <string name="folder_all_podcasts">모든 팟캐스트</string>
     <string name="player_sheet_h2_station_metadata">지금 재생 중</string>
     <string name="player_sheet_h2_stream_url">스트림 링크</string>
     <string name="pref_advanced_title">고급</string>
@@ -178,6 +185,9 @@
     <string name="tab_radio">라디오</string>
     <string name="tab_podcasts">팟캐스트</string>
     <string name="podcast_add_feed">피드 추가</string>
+    <string name="podcast_add_title">팟캐스트 추가</string>
+    <string name="podcast_move_to_folder">폴더로 이동</string>
+    <string name="podcast_empty_folder_message">이 폴더에 아직 팟캐스트가 없습니다. 구독을 길게 눌러 폴더를 지정하세요.</string>
     <string name="podcast_refresh_all">모두 새로고침</string>
     <string name="podcast_refresh">새로고침</string>
     <string name="podcast_remove">구독 취소</string>
@@ -235,5 +245,13 @@
     <string name="snackbar_podcast_opml_not_opml">OPML 구독 목록 파일이 아닙니다.</string>
     <string name="snackbar_podcast_opml_empty">이 파일에는 팟캐스트 피드 주소가 없습니다.</string>
     <string name="pref_opml_import_title">팟캐스트 OPML 가져오기</string>
+    <string name="pref_section_radio_title">라디오</string>
+    <string name="pref_section_podcast_title">팟캐스트</string>
+    <string name="pref_find_station_title">방송국 검색</string>
+    <string name="pref_find_station_summary">이름이나 스트림 주소로 방송국을 찾아 추가합니다.</string>
+    <string name="pref_find_podcast_title">팟캐스트 검색</string>
+    <string name="pref_find_podcast_summary">방송 이름이나 피드 주소로 팟캐스트를 찾아 구독합니다.</string>
+    <string name="pref_podcast_refresh_all_title">팟캐스트 전체 새로고침</string>
+    <string name="pref_podcast_refresh_all_summary">구독한 모든 피드를 다시 읽어 새 에피소드를 받아 옵니다.</string>
     <string name="pref_opml_import_summary">다른 팟캐스트 앱에서 내보낸 OPML 구독 목록으로 한 번에 구독합니다.</string>
 </resources>

@@ -22,6 +22,7 @@ package com.jamal2367.urlradio.podcast
 import android.content.Context
 import android.util.Log
 import com.jamal2367.urlradio.Keys
+import com.jamal2367.urlradio.core.Folder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,6 +67,24 @@ object PodcastStore {
     @Suppress("SENSELESS_COMPARISON")
     fun normalize(library: PodcastLibrary): PodcastLibrary {
         if (library.podcasts == null) library.podcasts = mutableListOf()
+        // Folders arrived with podcast folders; a library written before them has none, and
+        // every subscription in it starts out in no folder - which is "all" in the list.
+        if (library.folders == null) library.folders = mutableListOf()
+        // Rebuilt rather than patched: a Folder's uuid is a val, and a folder from a hand-edited
+        // file can be missing any of its three fields.
+        library.folders = library.folders
+            .filterNotNull()
+            .mapNotNull { folder ->
+                val name: String = folder.name?.trim().orEmpty()
+                if (name.isEmpty()) return@mapNotNull null
+                Folder(
+                    uuid = folder.uuid?.takeIf { it.isNotEmpty() } ?: java.util.UUID.randomUUID().toString(),
+                    name = name,
+                    modificationDate = folder.modificationDate ?: java.util.Date(0L),
+                )
+            }
+            .toMutableList()
+        val knownFolderIds: Set<String> = library.folders.map { it.uuid }.toSet()
         val seenFeeds: MutableSet<String> = mutableSetOf()
         library.podcasts.removeAll { podcast ->
             if (podcast == null) return@removeAll true
@@ -78,6 +97,11 @@ object PodcastStore {
             if (podcast.homepage == null) podcast.homepage = String()
             if (podcast.lastUpdated == null) podcast.lastUpdated = java.util.Date(0L)
             if (podcast.episodes == null) podcast.episodes = mutableListOf()
+            if (podcast.folderId == null) podcast.folderId = String()
+            // a folder that is no longer in the library must not leave a subscription in it
+            if (podcast.folderId.isNotEmpty() && podcast.folderId !in knownFolderIds) {
+                podcast.folderId = String()
+            }
             podcast.episodes.removeAll { it == null }
             podcast.episodes.forEach { episode ->
                 if (episode.id == null) episode.id = String()

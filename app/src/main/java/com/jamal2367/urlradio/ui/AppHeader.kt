@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -124,6 +125,7 @@ fun HeaderCircleButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     Surface(
         shape = CircleShape,
@@ -131,10 +133,12 @@ fun HeaderCircleButton(
         shadowElevation = 4.dp,
         modifier = modifier.size(AppHeaderSpec.ControlHeight),
     ) {
-        IconButton(onClick = onClick, modifier = Modifier.fillMaxSize()) {
+        IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxSize()) {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = contentDescription,
+                tint = if (enabled) LocalContentColor.current
+                else LocalContentColor.current.copy(alpha = 0.38f),
             )
         }
     }

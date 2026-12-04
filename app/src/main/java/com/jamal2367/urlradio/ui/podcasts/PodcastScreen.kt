@@ -9,6 +9,11 @@
  * content changes, which is why the player is told what a podcast episode is through
  * PodcastNowPlaying.
  *
+ * The subscriptions are filed in folders exactly as the stations are: the same chip row, the
+ * same "all / one folder" filter, the same "+" chip and long press, and the same single "+"
+ * button that opens the add dialog. What the radio does with a station list, this screen does
+ * with a subscription list.
+ *
  * This file is part of URL Radio
  * Licensed under the MIT-License
  * http://opensource.org/licenses/MIT
@@ -25,11 +30,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -44,7 +51,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,15 +72,21 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.jamal2367.urlradio.R
+import com.jamal2367.urlradio.core.Folder
 import com.jamal2367.urlradio.podcast.EpisodeProgress
 import com.jamal2367.urlradio.podcast.Podcast
 import com.jamal2367.urlradio.podcast.PodcastEpisode
 import com.jamal2367.urlradio.podcast.PodcastProgressRules
-import com.jamal2367.urlradio.podcast.PodcastSearchClient
 import com.jamal2367.urlradio.ui.AppHeader
 import com.jamal2367.urlradio.ui.AppHeaderSpec
+import com.jamal2367.urlradio.ui.FOLDER_FILTER_ALL
+import com.jamal2367.urlradio.ui.FolderChipRow
+import com.jamal2367.urlradio.ui.FolderNameDialog
+import com.jamal2367.urlradio.ui.FolderPickerDialog
 import com.jamal2367.urlradio.ui.HeaderCircleButton
 import com.jamal2367.urlradio.ui.dialogs.ConfirmDialog
+import com.jamal2367.urlradio.ui.dialogs.FolderDeleteDialog
+import com.jamal2367.urlradio.ui.dialogs.FolderManagerDialog
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -93,25 +105,45 @@ data class PodcastNowPlaying(
 @Composable
 fun PodcastLibraryScreen(
     podcasts: List<Podcast>,
+    folders: List<Folder>,
+    folderFilter: String,
+    onFolderFilterChange: (String) -> Unit,
     progress: Map<String, EpisodeProgress>,
     refreshing: Set<String>,
     importProgress: OpmlImportProgress?,
     playingEpisodeId: String,
     isPlaying: Boolean,
     contentPadding: PaddingValues,
+    onAddFeed: () -> Unit,
     onOpenPodcast: (Podcast) -> Unit,
     onToggleEpisode: (Podcast, PodcastEpisode) -> Unit,
     onRefresh: (Podcast) -> Unit,
     onRefreshAll: () -> Unit,
     onRemove: (Podcast) -> Unit,
-    onSubmitFeed: suspend (String) -> FeedError?,
-    onSearchPodcasts: suspend (String) -> PodcastSearchOutcome,
-    onImportOpml: () -> Unit,
+    onCreateFolder: (String) -> Unit,
+    onRenameFolder: (String, String) -> Unit,
+    onDeleteFolder: (String) -> Unit,
+    onAssignFolder: (String, String) -> Unit,
     onOpenRadio: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    var showAddFeed by remember { mutableStateOf(false) }
     var pendingRemove by remember { mutableStateOf<Podcast?>(null) }
+    // Where a subscription is being filed, by uuid; null while no picker is open.
+    var filingPodcast by remember { mutableStateOf<Podcast?>(null) }
+    var showFolderManager by remember { mutableStateOf(false) }
+    var showCreateFolder by remember { mutableStateOf(false) }
+    var folderToEdit by remember { mutableStateOf<Folder?>(null) }
+    var pendingFolderDelete by remember { mutableStateOf<Folder?>(null) }
+
+    val folderCounts: Map<String, Int> = remember(podcasts) {
+        podcasts.groupingBy { it.folderId }.eachCount()
+    }
+    // Everything, or the one folder the chips are pointing at.
+    val visiblePodcasts: List<Podcast> = remember(podcasts, folderFilter) {
+        if (folderFilter == FOLDER_FILTER_ALL) podcasts
+        else podcasts.filter { it.folderId == folderFilter }
+    }
+    val selectedFolderName: String = folders.firstOrNull { it.uuid == folderFilter }?.name.orEmpty()
 
     LazyColumn(
         contentPadding = contentPadding,
@@ -120,37 +152,47 @@ fun PodcastLibraryScreen(
     ) {
         item(key = "header") {
             // The same header the radio screen draws: switch on the left, settings at the far
-            // end, and this screen's own controls - add a feed, refresh them all - in the row
-            // under it. Sharing the composable is what keeps the settings button and the
-            // switch at exactly the same place in both screens.
+            // end, and this screen's own controls in the row under it - the one "+" button,
+            // the folder chips, the folder manager and the refresh-all button, in the same
+            // order and the same 48dp height the radio row uses.
             AppHeader(
                 podcastsSelected = true,
                 onSelectRadio = onOpenRadio,
                 onSelectPodcasts = {},
                 onOpenSettings = onOpenSettings,
             ) {
-                FilledTonalButton(
-                    onClick = { showAddFeed = true },
-                    modifier = Modifier.height(AppHeaderSpec.ControlHeight),
+                HeaderCircleButton(
+                    icon = R.drawable.ic_add_24dp,
+                    contentDescription = stringResource(R.string.podcast_add_title),
+                    onClick = onAddFeed,
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppHeaderSpec.ControlGap),
+                    modifier = Modifier.weight(1f),
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_add_24dp),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                    FolderChipRow(
+                        folders = folders,
+                        selectedFilter = folderFilter,
+                        counts = folderCounts,
+                        accentColor = MaterialTheme.colorScheme.primary,
+                        allLabel = stringResource(R.string.folder_all_podcasts),
+                        onSelectFilter = onFolderFilterChange,
+                        onCreateFolder = { showCreateFolder = true },
+                        onFolderLongPress = { folderToEdit = it },
+                        modifier = Modifier.weight(1f),
                     )
-                    Text(
-                        text = stringResource(R.string.podcast_add_feed),
-                        modifier = Modifier.padding(start = 8.dp),
+                    HeaderCircleButton(
+                        icon = R.drawable.ic_folder_24dp,
+                        contentDescription = stringResource(R.string.folders_title),
+                        onClick = { showFolderManager = true },
                     )
-                }
-                if (podcasts.isNotEmpty()) {
-                    OutlinedButton(
+                    HeaderCircleButton(
+                        icon = R.drawable.ic_refresh_24dp,
+                        contentDescription = stringResource(R.string.podcast_refresh_all),
                         onClick = onRefreshAll,
                         enabled = refreshing.isEmpty() && importProgress == null,
-                        modifier = Modifier.height(AppHeaderSpec.ControlHeight),
-                    ) {
-                        Text(stringResource(R.string.podcast_refresh_all))
-                    }
+                    )
                 }
             }
         }
@@ -166,14 +208,33 @@ fun PodcastLibraryScreen(
         if (podcasts.isEmpty()) {
             item(key = "empty") {
                 PodcastEmptyState(
-                    onAddFeed = { showAddFeed = true },
+                    onAddFeed = onAddFeed,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 40.dp),
                 )
             }
+        } else if (visiblePodcasts.isEmpty()) {
+            item(key = "empty-folder") {
+                Text(
+                    text = stringResource(R.string.podcast_empty_folder_message),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 32.dp),
+                )
+            }
         } else {
-            items(items = podcasts, key = { it.uuid }) { podcast ->
+            items(items = visiblePodcasts, key = { it.uuid }) { podcast ->
                 PodcastCard(
                     podcast = podcast,
+                    // While one folder is showing, its name on every card would only repeat
+                    // the chip that is already selected.
+                    folderName = if (folderFilter == FOLDER_FILTER_ALL) {
+                        folders.firstOrNull { it.uuid == podcast.folderId }?.name.orEmpty()
+                    } else {
+                        ""
+                    },
                     progress = progress,
                     refreshing = podcast.uuid in refreshing,
                     playingEpisodeId = playingEpisodeId,
@@ -181,21 +242,75 @@ fun PodcastLibraryScreen(
                     onOpen = { onOpenPodcast(podcast) },
                     onRefresh = { onRefresh(podcast) },
                     onToggleEpisode = { episode -> onToggleEpisode(podcast, episode) },
+                    onMoveToFolder = { filingPodcast = podcast },
                     onRemoveRequest = { pendingRemove = podcast },
                 )
             }
         }
     }
 
-    if (showAddFeed) {
-        AddFeedDialog(
-            subscribedFeedUrls = remember(podcasts) {
-                podcasts.map { PodcastSearchClient.feedKey(it.feedUrl) }.toSet()
+    if (showCreateFolder) {
+        FolderNameDialog(
+            title = stringResource(R.string.folder_add),
+            initialName = "",
+            takenNames = folders.map { it.name },
+            confirmLabel = stringResource(R.string.folder_create),
+            onConfirm = onCreateFolder,
+            onDismiss = { showCreateFolder = false },
+        )
+    }
+
+    folderToEdit?.let { folder ->
+        FolderNameDialog(
+            title = stringResource(R.string.folder_rename),
+            initialName = folder.name,
+            takenNames = folders.filter { it.uuid != folder.uuid }.map { it.name },
+            confirmLabel = stringResource(R.string.folder_rename_save),
+            onConfirm = { name -> onRenameFolder(folder.uuid, name) },
+            onDelete = {
+                folderToEdit = null
+                pendingFolderDelete = folder
             },
-            onSubmit = onSubmitFeed,
-            onSearch = onSearchPodcasts,
-            onImportOpml = onImportOpml,
-            onDismiss = { showAddFeed = false },
+            onDismiss = { folderToEdit = null },
+        )
+    }
+
+    if (showFolderManager) {
+        FolderManagerDialog(
+            folders = folders,
+            stationCounts = folderCounts,
+            onCreate = onCreateFolder,
+            onRename = onRenameFolder,
+            onDelete = { folderUuid -> pendingFolderDelete = folders.firstOrNull { it.uuid == folderUuid } },
+            onDismiss = { showFolderManager = false },
+            countLabel = { count -> stringResource(R.string.folder_podcast_count, count) },
+            emptyMessage = stringResource(R.string.folders_empty_podcasts),
+        )
+    }
+
+    pendingFolderDelete?.let { folder ->
+        FolderDeleteDialog(
+            folderName = folder.name,
+            message = stringResource(R.string.folder_delete_podcast_message, folder.name),
+            onConfirm = {
+                // The chips must not keep pointing at a folder that is gone.
+                if (folderFilter == folder.uuid) onFolderFilterChange(FOLDER_FILTER_ALL)
+                onDeleteFolder(folder.uuid)
+            },
+            onDismiss = { pendingFolderDelete = null },
+        )
+    }
+
+    filingPodcast?.let { podcast ->
+        FolderPickerDialog(
+            title = stringResource(R.string.podcast_move_to_folder),
+            folders = folders,
+            selectedFolderId = podcast.folderId,
+            onSelect = { folderUuid ->
+                onAssignFolder(podcast.uuid, folderUuid)
+                filingPodcast = null
+            },
+            onDismiss = { filingPodcast = null },
         )
     }
 
@@ -208,6 +323,10 @@ fun PodcastLibraryScreen(
         )
     }
 }
+
+/*
+ * The counts the chip row draws: one per folder uuid, straight from the list it was given.
+ */
 
 @Composable
 private fun OpmlImportRow(progress: OpmlImportProgress) {
@@ -256,6 +375,7 @@ private fun OpmlImportRow(progress: OpmlImportProgress) {
 @Composable
 private fun PodcastCard(
     podcast: Podcast,
+    folderName: String,
     progress: Map<String, EpisodeProgress>,
     refreshing: Boolean,
     playingEpisodeId: String,
@@ -263,6 +383,7 @@ private fun PodcastCard(
     onOpen: () -> Unit,
     onRefresh: () -> Unit,
     onToggleEpisode: (PodcastEpisode) -> Unit,
+    onMoveToFolder: () -> Unit,
     onRemoveRequest: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -296,7 +417,7 @@ private fun PodcastCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = podcastMetaLine(podcast),
+                    text = podcastMetaLine(podcast, folderName),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -365,6 +486,13 @@ private fun PodcastCard(
                         },
                     )
                     DropdownMenuItem(
+                        text = { Text(stringResource(R.string.podcast_move_to_folder)) },
+                        onClick = {
+                            menuOpen = false
+                            onMoveToFolder()
+                        },
+                    )
+                    DropdownMenuItem(
                         text = { Text(stringResource(R.string.podcast_remove)) },
                         onClick = {
                             menuOpen = false
@@ -406,7 +534,15 @@ private fun PodcastEmptyState(onAddFeed: () -> Unit, modifier: Modifier = Modifi
             onClick = onAddFeed,
             modifier = Modifier.padding(top = 20.dp),
         ) {
-            Text(stringResource(R.string.podcast_add_feed))
+            Icon(
+                painter = painterResource(R.drawable.ic_add_24dp),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(R.string.podcast_add_title),
+                modifier = Modifier.padding(start = 8.dp),
+            )
         }
     }
 }
@@ -417,6 +553,7 @@ private fun PodcastEmptyState(onAddFeed: () -> Unit, modifier: Modifier = Modifi
 @Composable
 fun PodcastDetailScreen(
     podcast: Podcast,
+    folders: List<Folder>,
     progress: Map<String, EpisodeProgress>,
     refreshing: Boolean,
     playingEpisodeId: String,
@@ -426,11 +563,13 @@ fun PodcastDetailScreen(
     onToggleEpisode: (PodcastEpisode) -> Unit,
     onRefresh: () -> Unit,
     onRemove: () -> Unit,
+    onAssignFolder: (String) -> Unit,
     onOpenRadio: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     var pendingRemove by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    var showFolderPicker by remember { mutableStateOf(false) }
 
     LazyColumn(
         contentPadding = contentPadding,
@@ -442,8 +581,9 @@ fun PodcastDetailScreen(
                 // The same header the library and the station list draw: the switch on the
                 // left and the settings button at the far end, at the same place on all three
                 // screens. What belongs to this feed alone - back to the subscriptions, and
-                // the refresh / unsubscribe menu - sits in the row under it, so opening a feed
-                // never moves the switch or leaves the header under the status bar.
+                // the refresh / folder / unsubscribe menu - sits in the row under it, so
+                // opening a feed never moves the switch or leaves the header under the status
+                // bar.
                 AppHeader(
                     podcastsSelected = true,
                     onSelectRadio = onOpenRadio,
@@ -479,6 +619,13 @@ fun PodcastDetailScreen(
                                 },
                             )
                             DropdownMenuItem(
+                                text = { Text(stringResource(R.string.podcast_move_to_folder)) },
+                                onClick = {
+                                    menuOpen = false
+                                    showFolderPicker = true
+                                },
+                            )
+                            DropdownMenuItem(
                                 text = { Text(stringResource(R.string.podcast_remove)) },
                                 onClick = {
                                     menuOpen = false
@@ -499,7 +646,10 @@ fun PodcastDetailScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = podcastMetaLine(podcast),
+                            text = podcastMetaLine(
+                                podcast,
+                                folders.firstOrNull { it.uuid == podcast.folderId }?.name.orEmpty(),
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
@@ -536,6 +686,19 @@ fun PodcastDetailScreen(
                 onToggle = { onToggleEpisode(episode) },
             )
         }
+    }
+
+    if (showFolderPicker) {
+        FolderPickerDialog(
+            title = stringResource(R.string.podcast_move_to_folder),
+            folders = folders,
+            selectedFolderId = podcast.folderId,
+            onSelect = { folderUuid ->
+                onAssignFolder(folderUuid)
+                showFolderPicker = false
+            },
+            onDismiss = { showFolderPicker = false },
+        )
     }
 
     if (pendingRemove) {
@@ -663,15 +826,16 @@ private fun ThinProgressBar(fraction: Float, modifier: Modifier = Modifier) {
     }
 }
 
-/* "작가 · 에피소드 24개 · 2026.12.02" */
+/* "작가 · 에피소드 24개 · 2026.12.02 · 폴더명" */
 @Composable
-private fun podcastMetaLine(podcast: Podcast): String {
+private fun podcastMetaLine(podcast: Podcast, folderName: String): String {
     val parts: MutableList<String> = mutableListOf()
     if (podcast.author.isNotEmpty()) parts.add(podcast.author)
     parts.add(stringResource(R.string.podcast_episode_count, podcast.episodeCount()))
     if (podcast.lastUpdated.time > 0L) {
         parts.add(formatDate(podcast.lastUpdated))
     }
+    if (folderName.isNotEmpty()) parts.add(folderName)
     return parts.joinToString(" · ")
 }
 

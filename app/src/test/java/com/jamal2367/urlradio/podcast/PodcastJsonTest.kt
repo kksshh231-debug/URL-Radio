@@ -69,6 +69,40 @@ class PodcastJsonTest {
     }
 
     @Test
+    fun foldersAndTheirSubscriptionsRoundTrip() {
+        val folder = com.jamal2367.urlradio.core.Folder(name = "뉴스")
+        val library = PodcastLibrary(
+            podcasts = mutableListOf(
+                Podcast(feedUrl = "https://example.org/a.xml", title = "시선집중", folderId = folder.uuid),
+                Podcast(feedUrl = "https://example.org/b.xml", title = "컬투쇼"),
+            ),
+            folders = mutableListOf(folder),
+        )
+
+        val restored = PodcastJson.libraryFromJson(PodcastJson.toJson(library))!!
+
+        assertEquals(1, restored.folders.size)
+        assertEquals(folder.uuid, restored.folders.single().uuid)
+        assertEquals("뉴스", restored.folders.single().name)
+        assertEquals(folder.uuid, restored.podcast(library.podcasts.first().uuid)?.folderId)
+        assertEquals("", restored.podcasts.first { it.title == "컬투쇼" }.folderId)
+    }
+
+    @Test
+    fun aFolderNoLongerInTheLibraryUnfilesItsSubscriptions() {
+        // What a hand-edited or half-restored file can look like: a subscription pointing at a
+        // folder that is not in the list any more.
+        val json = """
+            {"podcasts":[{"uuid":"p1","feedUrl":"https://example.org/a.xml","title":"시선집중","folderId":"gone"}],
+             "folders":[]}
+        """.trimIndent()
+
+        val library = PodcastStore.normalize(PodcastJson.libraryFromJson(json)!!)
+
+        assertEquals("", library.podcasts.single().folderId)
+    }
+
+    @Test
     fun progressRoundTrip() {
         val progress = mapOf(
             "ep-001" to EpisodeProgress(

@@ -122,6 +122,8 @@ object PodcastFeedParser {
             homepage = textOf(channel, "link"),
             lastUpdated = Date(),
             episodes = combined.toMutableList(),
+            // refreshing a feed must not cost it the folder it was filed in
+            folderId = existing?.folderId ?: String(),
         )
     }
 

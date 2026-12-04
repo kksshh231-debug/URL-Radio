@@ -21,11 +21,13 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.jamal2367.urlradio.core.Folder
 import com.jamal2367.urlradio.podcast.EpisodeProgress
 import com.jamal2367.urlradio.podcast.OpmlHelper
 import com.jamal2367.urlradio.podcast.Podcast
 import com.jamal2367.urlradio.podcast.PodcastFeedFetcher
 import com.jamal2367.urlradio.podcast.PodcastFeedParser
+import com.jamal2367.urlradio.podcast.PodcastFolders
 import com.jamal2367.urlradio.podcast.PodcastLibrary
 import com.jamal2367.urlradio.podcast.PodcastProgressRepository
 import com.jamal2367.urlradio.podcast.PodcastSearchClient
@@ -203,7 +205,8 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
             return FeedError(FeedProblem.NOT_A_FEED, e.localizedMessage ?: e.javaClass.simpleName)
         }
         val updated: PodcastLibrary = PodcastLibrary(
-            (_library.value.podcasts + podcast).toMutableList()
+            (_library.value.podcasts + podcast).toMutableList(),
+            _library.value.folders.toMutableList(),
         )
         save(updated)
         _notice.value = PodcastNotice.Added(podcast.title)
@@ -224,7 +227,8 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
                         PodcastLibrary(
                             _library.value.podcasts
                                 .map { if (it.uuid == podcastUuid) outcome.podcast else it }
-                                .toMutableList()
+                                .toMutableList(),
+                            _library.value.folders.toMutableList(),
                         )
                     )
                 }
@@ -269,7 +273,8 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
                             PodcastLibrary(
                                 _library.value.podcasts
                                     .map { podcast -> fresh[podcast.uuid] ?: podcast }
-                                    .toMutableList()
+                                    .toMutableList(),
+                                _library.value.folders.toMutableList(),
                             )
                         )
                     }
@@ -289,9 +294,49 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
         val podcasts: MutableList<Podcast> = current.podcasts
             .filterNot { it.uuid == podcastUuid }
             .toMutableList()
-        save(PodcastLibrary(podcasts))
+        save(PodcastLibrary(podcasts, current.folders.toMutableList()))
         PodcastProgressRepository.forget(getApplication(), podcast.episodes.map { it.id })
         _notice.value = PodcastNotice.Removed(podcast.title)
+    }
+
+    /* ---- folders ---- */
+
+    /**
+     * Folders hold subscriptions the same way station folders hold stations: one folder per
+     * subscription, and a folder that is removed leaves its subscriptions in the list.
+     * Refused names (blank, or one already there) come back as null from PodcastFolders and
+     * simply change nothing.
+     */
+    fun createFolder(name: String) {
+        val updated: PodcastLibrary = PodcastFolders.addFolder(_library.value, name) ?: return
+        save(updated)
+    }
+
+    fun renameFolder(folderUuid: String, name: String) {
+        val updated: PodcastLibrary = PodcastFolders.renameFolder(_library.value, folderUuid, name) ?: return
+        save(updated)
+    }
+
+    fun removeFolder(folderUuid: String) {
+        save(PodcastFolders.removeFolder(_library.value, folderUuid))
+    }
+
+    fun setPodcastFolder(podcastUuid: String, folderUuid: String) {
+        save(PodcastFolders.setFolder(_library.value, podcastUuid, folderUuid))
+    }
+
+    /**
+     * Reads the library from storage again. A backup restore writes the file underneath the
+     * app, so the screen has to be told to read it back - the subscriptions and their folders
+     * then show up without a restart.
+     */
+    fun reload() {
+        viewModelScope.launch {
+            val loaded: PodcastLibrary = withContext(Dispatchers.IO) {
+                PodcastStore.readLibrary(getApplication())
+            }
+            _library.value = loaded
+        }
     }
 
     /* ---- OPML import ---- */
@@ -336,6 +381,9 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
         val subscribed: MutableSet<String> = _library.value.podcasts
             .map { feedKey(it.feedUrl) }
             .toMutableSet()
+        // The folders a category in the file creates, carried from one batch to the next the
+        // same way the subscriptions are - a folder named by the file once is made once.
+        val folders: MutableList<Folder> = _library.value.folders.toMutableList()
 
         _importProgress.value = OpmlImportProgress(0, total, 0, skipped, 0)
         var unsaved = 0
@@ -356,6 +404,13 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
                         key in subscribed -> skipped++
                         podcast != null -> {
                             subscribed.add(key)
+                            // The file's own grouping (an <outline> around the feed, which
+                            // OpmlHelper hands over as its category) becomes a folder, the
+                            // way #EXTGRP does for an imported station list. A flat file has
+                            // no category, and its feeds land in no folder.
+                            if (feed.category.isNotEmpty()) {
+                                podcast.folderId = PodcastFolders.folderIdForName(folders, feed.category)
+                            }
                             fresh.add(podcast)
                             added++
                             unsaved++
@@ -368,7 +423,8 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
                     // Added to what is in the library now, not to a copy taken before the
                     // import: a subscription removed in between stays removed.
                     _library.value = PodcastLibrary(
-                        (_library.value.podcasts + fresh).toMutableList()
+                        (_library.value.podcasts + fresh).toMutableList(),
+                        folders.toMutableList(),
                     )
                 }
                 _importProgress.value = OpmlImportProgress(

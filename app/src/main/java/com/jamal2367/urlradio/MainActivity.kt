@@ -258,6 +258,14 @@ class MainActivity : ComponentActivity() {
         var importSelection by remember { mutableStateOf<Set<String>>(emptySet()) }
         var errorDialog by remember { mutableStateOf<Pair<Int, Int>?>(null) }
 
+        // A playlist that just arrived - from the find dialog's M3U button, the settings entry
+        // or an opened playlist file - starts with everything ticked: adding a whole file is
+        // what the button promises. The list still shows each station, and any of them can be
+        // unticked before the one tap that adds them.
+        LaunchedEffect(pendingImportStations) {
+            importSelection = pendingImportStations.map { it.uuid }.toSet()
+        }
+
         val snackbarHostState = remember { SnackbarHostState() }
 
         val systemDark = isSystemInDarkTheme()
@@ -488,24 +496,10 @@ class MainActivity : ComponentActivity() {
                             stationsViewModel.removeAllStations()
                             playback.pause()
                         },
-                        onImportPlaylist = {
-                            // "*/*" on purpose: plenty of providers report a playlist as
-                            // application/octet-stream, and a narrow filter grays those out.
-                            // EXTRA_MIME_TYPES still puts the playlist types first.
-                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                                addCategory(Intent.CATEGORY_OPENABLE)
-                                type = "*/*"
-                                putExtra(
-                                    Intent.EXTRA_MIME_TYPES,
-                                    Keys.MIME_TYPES_M3U + Keys.MIME_TYPES_PLS,
-                                )
-                            }
-                            runCatching { importPlaylistLauncher.launch(intent) }.onFailure {
-                                Log.e(tag, "Unable to open file picker for playlists.\n$it")
-                                showMessage(R.string.snackbar_install_file_helper)
-                            }
-                        },
+                        onImportPlaylist = { launchPlaylistPicker() },
                         onImportOpml = { launchOpmlPicker() },
+                        onOpenStationSearch = { showFindDialog = true },
+                        onRefreshAllPodcasts = podcastsViewModel::refreshAll,
                         onExportM3u = {
                             launchCreateDocument(saveM3uLauncher, Keys.MIME_TYPE_M3U, "collection", "m3u")
                         },
@@ -560,6 +554,12 @@ class MainActivity : ComponentActivity() {
                         onRefreshAll = podcastsViewModel::refreshAll,
                         onRemove = podcastsViewModel::remove,
                         onImportOpml = { launchOpmlPicker() },
+                        onCreateFolder = podcastsViewModel::createFolder,
+                        onRenameFolder = podcastsViewModel::renameFolder,
+                        onDeleteFolder = podcastsViewModel::removeFolder,
+                        onAssignFolder = { podcastUuid, folderUuid ->
+                            podcastsViewModel.setPodcastFolder(podcastUuid, folderUuid)
+                        },
                         onToggleEpisode = { podcast, episode ->
                             val mediaId: String = Keys.PODCAST_MEDIA_ID_PREFIX + episode.id
                             if (playbackState.stationUuid == mediaId && playbackState.isPlaying) {
@@ -611,6 +611,15 @@ class MainActivity : ComponentActivity() {
                         onSelectAll = searchViewModel::selectAll,
                         onClearSelection = searchViewModel::clearSelection,
                         onAdd = { stations -> addStationsChecked(stationsViewModel, stations) },
+                        // The radio counterpart of the podcast dialog's OPML import: a whole
+                        // playlist at once. The find dialog steps aside for the file picker,
+                        // and the stations it finds come back in the picker with all of them
+                        // ticked, ready to be added in one step.
+                        onImportM3u = {
+                            showFindDialog = false
+                            searchViewModel.reset()
+                            launchPlaylistPicker()
+                        },
                         onDismiss = {
                             showFindDialog = false
                             searchViewModel.reset()
@@ -654,6 +663,9 @@ class MainActivity : ComponentActivity() {
                                 BackupHelper.restore(this@MainActivity, uri) { message ->
                                     UserMessages.notify(message)
                                 }
+                                // The restored podcasts.json sits under the app; read it back
+                                // so the subscriptions and their folders show up at once.
+                                podcastsViewModel.reload()
                             },
                             onDismiss = { pendingRestoreUri = null },
                         )
@@ -662,6 +674,7 @@ class MainActivity : ComponentActivity() {
                             BackupHelper.restore(this@MainActivity, uri) { message ->
                                 UserMessages.notify(message)
                             }
+                            podcastsViewModel.reload()
                             pendingRestoreUri = null
                         }
                     }
@@ -753,6 +766,28 @@ class MainActivity : ComponentActivity() {
         }
         runCatching { importOpmlLauncher.launch(intent) }.onFailure {
             Log.e(tag, "Unable to open file picker for OPML.\n$it")
+            showMessage(R.string.snackbar_install_file_helper)
+        }
+    }
+
+    /*
+     * Opens the file picker for a whole playlist - the settings entry and the find dialog's
+     * M3U button both come through here, so a playlist is imported the same way from both.
+     */
+    private fun launchPlaylistPicker() {
+        // "*/*" on purpose: plenty of providers report a playlist as
+        // application/octet-stream, and a narrow filter grays those out. EXTRA_MIME_TYPES
+        // still puts the playlist types first.
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                Keys.MIME_TYPES_M3U + Keys.MIME_TYPES_PLS,
+            )
+        }
+        runCatching { importPlaylistLauncher.launch(intent) }.onFailure {
+            Log.e(tag, "Unable to open file picker for playlists.\n$it")
             showMessage(R.string.snackbar_install_file_helper)
         }
     }

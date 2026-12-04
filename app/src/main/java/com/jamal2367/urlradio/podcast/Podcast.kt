@@ -15,6 +15,7 @@
 package com.jamal2367.urlradio.podcast
 
 import com.google.gson.annotations.Expose
+import com.jamal2367.urlradio.core.Folder
 import java.util.Date
 import java.util.UUID
 
@@ -60,6 +61,12 @@ data class Podcast(
     @Expose var lastUpdated: Date = Date(0L),
     /** Newest first, as the feed lists them. */
     @Expose var episodes: MutableList<PodcastEpisode> = mutableListOf(),
+    /**
+     * The folder this subscription is filed in, as the folder's uuid; empty means no folder.
+     * A library from an older version carries none, which is what lands every subscription
+     * in "all" exactly as before.
+     */
+    @Expose var folderId: String = String(),
 ) {
 
     fun episodeCount(): Int = episodes.size
@@ -81,15 +88,24 @@ data class Podcast(
         homepage = homepage,
         lastUpdated = lastUpdated,
         episodes = episodes.map { it.copy() }.toMutableList(),
+        folderId = folderId,
     )
 }
 
 /** The whole library of subscriptions, as it is written to storage. */
 data class PodcastLibrary(
     @Expose var podcasts: MutableList<Podcast> = mutableListOf(),
+    /** The folders the subscriptions can be filed in - the same Folder the stations use. */
+    @Expose var folders: MutableList<Folder> = mutableListOf(),
 ) {
 
     fun podcast(uuid: String): Podcast? = podcasts.firstOrNull { it.uuid == uuid }
+
+    /* Everything the library file holds, folder objects included */
+    fun deepCopy(): PodcastLibrary = PodcastLibrary(
+        podcasts = podcasts.map { it.deepCopy() }.toMutableList(),
+        folders = folders.map { it.deepCopy() }.toMutableList(),
+    )
 
     /* The podcast holding this episode, for a player that only knows the episode id */
     fun findEpisode(episodeId: String): Pair<Podcast, PodcastEpisode>? {
@@ -98,4 +114,7 @@ data class PodcastLibrary(
         }
         return null
     }
+
+    /* The folder with this uuid, or null for "no folder" and for one that is gone */
+    fun folder(uuid: String): Folder? = folders.firstOrNull { it.uuid == uuid }
 }

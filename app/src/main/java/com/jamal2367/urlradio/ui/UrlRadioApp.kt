@@ -21,7 +21,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,11 +91,13 @@ import com.jamal2367.urlradio.podcast.EpisodeProgress
 import com.jamal2367.urlradio.podcast.Podcast
 import com.jamal2367.urlradio.podcast.PodcastEpisode
 import com.jamal2367.urlradio.podcast.PodcastLibrary
+import com.jamal2367.urlradio.podcast.PodcastSearchClient
 import com.jamal2367.urlradio.playback.PlaybackUiState
 import com.jamal2367.urlradio.recording.RecordingFormat
 import com.jamal2367.urlradio.ui.dialogs.FolderDeleteDialog
 import com.jamal2367.urlradio.ui.dialogs.FolderManagerDialog
 import com.jamal2367.urlradio.ui.player.PlayerPane
+import com.jamal2367.urlradio.ui.podcasts.AddFeedDialog
 import com.jamal2367.urlradio.ui.podcasts.FeedError
 import com.jamal2367.urlradio.ui.podcasts.OpmlImportProgress
 import com.jamal2367.urlradio.ui.podcasts.PodcastDetailScreen
@@ -112,7 +113,6 @@ import kotlin.time.Duration.Companion.milliseconds
 enum class AppScreen { Stations, Podcasts, Settings }
 
 /** The station list shows every station, only the favourites, or one folder. */
-private const val LIST_FILTER_ALL: String = ""
 private const val LIST_FILTER_FAVORITES: String = "@favorites"
 
 /**
@@ -197,6 +197,12 @@ data class PodcastActions(
     val onToggleEpisode: (Podcast, PodcastEpisode) -> Unit,
     /** Opens the file picker for an OPML subscription list. */
     val onImportOpml: () -> Unit,
+    /* Podcast folders, the same four operations the station folders have. */
+    val onCreateFolder: (String) -> Unit,
+    val onRenameFolder: (String, String) -> Unit,
+    val onDeleteFolder: (String) -> Unit,
+    /** Files a subscription in a folder; an empty folder uuid takes it out of every folder. */
+    val onAssignFolder: (String, String) -> Unit,
     /** Pauses or resumes what the player holds - the episode the player UI is showing. */
     val onTogglePlayback: () -> Unit,
     val onSeekTo: (Long) -> Unit,
@@ -219,7 +225,12 @@ fun UrlRadioApp(
     // composable from two different places, so a savable inside it would be filed under two
     // different keys and the filter would be dropped on the way from one layout to the other.
     // Everything, the favourites, or one folder (by uuid).
-    var listFilter by rememberSaveable { mutableStateOf(LIST_FILTER_ALL) }
+    var listFilter by rememberSaveable { mutableStateOf(FOLDER_FILTER_ALL) }
+    // The same for the podcast list: everything, or one folder (by uuid).
+    var podcastFolder by rememberSaveable { mutableStateOf(FOLDER_FILTER_ALL) }
+    // The add dialog belongs to the podcast screen's + button and to the settings entry that
+    // opens it alike, so it is held here rather than inside either one of them.
+    var showAddPodcast by rememberSaveable { mutableStateOf(false) }
     // The search in the station list - held here for the same reason as selectedTab.
     var stationQuery by rememberSaveable { mutableStateOf("") }
     // Which podcast is open, by uuid; empty means the list of subscriptions.
@@ -312,6 +323,7 @@ fun UrlRadioApp(
                 editStations = state.editStationsEnabled,
                 editStreamUris = state.editStreamUrisEnabled,
                 callbacks = actions.settings,
+                onOpenPodcastSearch = { showAddPodcast = true },
                 contentPadding = padding,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -340,6 +352,9 @@ fun UrlRadioApp(
                         podcastUuid = podcastUuid,
                         onOpenPodcast = { podcastUuid = it },
                         onClosePodcast = { podcastUuid = "" },
+                        podcastFolder = podcastFolder,
+                        onPodcastFolderChange = { podcastFolder = it },
+                        onAddPodcast = { showAddPodcast = true },
                         onOpenSettings = { screen = AppScreen.Settings },
                         onOpenPodcasts = { screen = AppScreen.Podcasts },
                         onOpenRadio = { screen = AppScreen.Stations },
@@ -419,6 +434,9 @@ fun UrlRadioApp(
                         podcastUuid = podcastUuid,
                         onOpenPodcast = { podcastUuid = it },
                         onClosePodcast = { podcastUuid = "" },
+                        podcastFolder = podcastFolder,
+                        onPodcastFolderChange = { podcastFolder = it },
+                        onAddPodcast = { showAddPodcast = true },
                         onOpenSettings = { screen = AppScreen.Settings },
                         onOpenPodcasts = { screen = AppScreen.Podcasts },
                         onOpenRadio = { screen = AppScreen.Stations },
@@ -528,6 +546,26 @@ fun UrlRadioApp(
         )
     }
 
+    // Adding a podcast: the podcast screen's "+" and the settings entry both open this one
+    // dialog, which is where a name search, a feed address and a whole OPML list live - the
+    // counterpart of the radio's find dialog with its M3U import.
+    if (showAddPodcast) {
+        AddFeedDialog(
+            subscribedFeedUrls = remember(state.podcastLibrary) {
+                state.podcastLibrary.podcasts
+                    .map { PodcastSearchClient.feedKey(it.feedUrl) }
+                    .toSet()
+            },
+            onSubmit = actions.podcasts.onAddFeed,
+            onSearch = actions.podcasts.onSearchPodcasts,
+            onImportOpml = {
+                showAddPodcast = false
+                actions.podcasts.onImportOpml()
+            },
+            onDismiss = { showAddPodcast = false },
+        )
+    }
+
     dialogs()
 }
 
@@ -549,6 +587,9 @@ private fun ContentPane(
     podcastUuid: String,
     onOpenPodcast: (String) -> Unit,
     onClosePodcast: () -> Unit,
+    podcastFolder: String,
+    onPodcastFolderChange: (String) -> Unit,
+    onAddPodcast: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPodcasts: () -> Unit,
     onOpenRadio: () -> Unit,
@@ -583,6 +624,7 @@ private fun ContentPane(
     if (podcast != null) {
         PodcastDetailScreen(
             podcast = podcast,
+            folders = state.podcastLibrary.folders,
             progress = state.podcastProgress,
             refreshing = podcast.uuid in state.refreshingPodcasts,
             playingEpisodeId = playingEpisodeId,
@@ -595,26 +637,32 @@ private fun ContentPane(
                 actions.podcasts.onRemove(podcast.uuid)
                 onClosePodcast()
             },
+            onAssignFolder = { folderUuid -> actions.podcasts.onAssignFolder(podcast.uuid, folderUuid) },
             onOpenRadio = onOpenRadio,
             onOpenSettings = onOpenSettings,
         )
     } else {
         PodcastLibraryScreen(
             podcasts = state.podcastLibrary.podcasts,
+            folders = state.podcastLibrary.folders,
+            folderFilter = podcastFolder,
+            onFolderFilterChange = onPodcastFolderChange,
             progress = state.podcastProgress,
             refreshing = state.refreshingPodcasts,
             importProgress = state.podcastImportProgress,
             playingEpisodeId = playingEpisodeId,
             isPlaying = state.playback.isPlaying,
             contentPadding = listPadding,
+            onAddFeed = onAddPodcast,
             onOpenPodcast = { opened -> onOpenPodcast(opened.uuid) },
             onToggleEpisode = actions.podcasts.onToggleEpisode,
             onRefresh = { refreshed -> actions.podcasts.onRefresh(refreshed.uuid) },
             onRefreshAll = actions.podcasts.onRefreshAll,
             onRemove = { removed -> actions.podcasts.onRemove(removed.uuid) },
-            onSubmitFeed = actions.podcasts.onAddFeed,
-            onSearchPodcasts = actions.podcasts.onSearchPodcasts,
-            onImportOpml = actions.podcasts.onImportOpml,
+            onCreateFolder = actions.podcasts.onCreateFolder,
+            onRenameFolder = actions.podcasts.onRenameFolder,
+            onDeleteFolder = actions.podcasts.onDeleteFolder,
+            onAssignFolder = actions.podcasts.onAssignFolder,
             onOpenRadio = onOpenRadio,
             onOpenSettings = onOpenSettings,
         )
@@ -640,6 +688,10 @@ private fun StationsPane(
     }
     var showFolderManager by remember { mutableStateOf(false) }
     var pendingFolderDelete by remember { mutableStateOf<Folder?>(null) }
+    // The chip row's own two ways of managing a folder without opening the manager: the "+"
+    // chip makes one, a long press on a folder asks to rename or delete it.
+    var showCreateFolder by remember { mutableStateOf(false) }
+    var folderToEdit by remember { mutableStateOf<Folder?>(null) }
 
     // Favourites are always sorted to the front of the collection (see
     // CollectionHelper.sortCollection), so that list is a plain prefix of state.stations and
@@ -688,15 +740,37 @@ private fun StationsPane(
                     onClick = actions.onAddStation,
                 )
                 if (!state.showOnboarding) {
-                    FilterChipRow(
-                        folders = state.folders,
-                        filter = filter,
-                        onSelectFilter = onFilterChange,
-                        folderSizes = folderSizes,
-                        accentColor = accentColor,
-                        onManageFolders = { showFolderManager = true },
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppHeaderSpec.ControlGap),
                         modifier = Modifier.weight(1f),
-                    )
+                    ) {
+                        FolderChipRow(
+                            folders = state.folders,
+                            selectedFilter = filter,
+                            counts = folderSizes,
+                            accentColor = accentColor,
+                            allLabel = stringResource(R.string.tab_stations_all),
+                            onSelectFilter = onFilterChange,
+                            onCreateFolder = { showCreateFolder = true },
+                            onFolderLongPress = { folderToEdit = it },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            FolderChip(
+                                label = stringResource(R.string.tab_stations_favorites),
+                                selected = filter == LIST_FILTER_FAVORITES,
+                                onClick = { onFilterChange(LIST_FILTER_FAVORITES) },
+                                accentColor = accentColor,
+                            )
+                        }
+                        // Renaming and deleting folders also live behind this button, which is
+                        // what the podcast row has in the same place.
+                        HeaderCircleButton(
+                            icon = R.drawable.ic_folder_24dp,
+                            contentDescription = stringResource(R.string.folders_title),
+                            onClick = { showFolderManager = true },
+                        )
+                    }
                 } else {
                     Spacer(modifier = Modifier.weight(1f))
                 }
@@ -810,10 +884,40 @@ private fun StationsPane(
             onConfirm = {
                 // A folder that is being emptied from view must not leave the list pointing
                 // at a filter that no longer exists.
-                if (filter == folder.uuid) onFilterChange(LIST_FILTER_ALL)
+                if (filter == folder.uuid) onFilterChange(FOLDER_FILTER_ALL)
                 actions.onDeleteFolder(folder.uuid)
             },
             onDismiss = { pendingFolderDelete = null },
+        )
+    }
+
+    if (showCreateFolder) {
+        FolderNameDialog(
+            title = stringResource(R.string.folder_add),
+            initialName = "",
+            takenNames = state.folders.map { it.name },
+            confirmLabel = stringResource(R.string.folder_create),
+            onConfirm = { name ->
+                actions.onCreateFolder(name)
+            },
+            onDismiss = { showCreateFolder = false },
+        )
+    }
+
+    // Long-pressing a folder chip: rename it here, or delete it through the same confirmation
+    // the folder manager uses.
+    folderToEdit?.let { folder ->
+        FolderNameDialog(
+            title = stringResource(R.string.folder_rename),
+            initialName = folder.name,
+            takenNames = state.folders.filter { it.uuid != folder.uuid }.map { it.name },
+            confirmLabel = stringResource(R.string.folder_rename_save),
+            onConfirm = { name -> actions.onRenameFolder(folder.uuid, name) },
+            onDelete = {
+                folderToEdit = null
+                pendingFolderDelete = folder
+            },
+            onDismiss = { folderToEdit = null },
         )
     }
 }
@@ -869,102 +973,6 @@ private fun FolderHeaderBar(
                     contentDescription = stringResource(R.string.folders_title),
                 )
             }
-        }
-    }
-}
-
-/*
- * The filter above the station list: everything, the favourites, then one chip per folder.
- * It scrolls sideways rather than wrapping - the number of folders is up to the user, and a
- * row that grows downwards would push the station list off the screen.
- */
-@Composable
-private fun FilterChipRow(
-    folders: List<Folder>,
-    filter: String,
-    onSelectFilter: (String) -> Unit,
-    folderSizes: Map<String, Int>,
-    accentColor: Color,
-    onManageFolders: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = modifier.horizontalScroll(rememberScrollState()),
-    ) {
-        FilterChipItem(
-            label = stringResource(R.string.tab_stations_all),
-            selected = filter == LIST_FILTER_ALL,
-            onClick = { onSelectFilter(LIST_FILTER_ALL) },
-            accentColor = accentColor,
-        )
-        FilterChipItem(
-            label = stringResource(R.string.tab_stations_favorites),
-            selected = filter == LIST_FILTER_FAVORITES,
-            onClick = { onSelectFilter(LIST_FILTER_FAVORITES) },
-            accentColor = accentColor,
-        )
-        folders.forEach { folder ->
-            val count: Int = folderSizes[folder.uuid] ?: 0
-            FilterChipItem(
-                label = if (count > 0) "${folder.name}  $count" else folder.name,
-                selected = filter == folder.uuid,
-                onClick = { onSelectFilter(folder.uuid) },
-                accentColor = accentColor,
-            )
-        }
-        // Renaming, deleting and adding folders all live behind this one chip, so the row
-        // itself stays a plain choice of what to show.
-        IconButton(onClick = onManageFolders) {
-            Icon(
-                painter = painterResource(R.drawable.ic_folder_24dp),
-                contentDescription = stringResource(R.string.folders_title),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun FilterChipItem(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    accentColor: Color,
-    modifier: Modifier = Modifier,
-) {
-    // Same light-wash-plus-full-color treatment as the player's playback button: a
-    // 15%-opacity tint behind the selected chip rather than a solid fill, with the label
-    // itself carrying the full color. accentColor is the current station's own color (its
-    // heart/stripe color), same as the playback button below -- falling back to primary
-    // exactly like that heart does when the station has none of its own.
-    val background by animateColorAsState(
-        targetValue = if (selected) accentColor.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceContainerHigh,
-        label = "chipBackground",
-    )
-    val content by animateColorAsState(
-        targetValue = if (selected) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-        label = "chipContent",
-    )
-
-    Surface(shape = RoundedCornerShape(24.dp), color = background, modifier = modifier) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .clip(RoundedCornerShape(24.dp))
-                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-                // Same height as the add button and the settings button beside it, so the
-                // second row is one clean band instead of three slightly different sizes.
-                .height(AppHeaderSpec.ControlHeight)
-                .padding(horizontal = 14.dp),
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLargeEmphasized,
-                color = content,
-                maxLines = 1,
-            )
         }
     }
 }

@@ -63,9 +63,13 @@ data class SettingsCallbacks(
     val onThemeSelected: (String) -> Unit,
     val onUpdateStationImages: () -> Unit,
     val onRemoveAllStations: () -> Unit,
+    /** Opens the radio's find dialog - the same one the radio screen's "+" opens. */
+    val onOpenStationSearch: () -> Unit,
     val onImportPlaylist: () -> Unit,
     /** Opens the file picker for a podcast OPML subscription list. */
     val onImportOpml: () -> Unit,
+    /** Reads every subscribed feed again, as the podcast screen's refresh button does. */
+    val onRefreshAllPodcasts: () -> Unit,
     val onExportM3u: () -> Unit,
     val onExportPls: () -> Unit,
     val onBackup: () -> Unit,
@@ -92,6 +96,8 @@ fun SettingsScreen(
     editStations: Boolean,
     editStreamUris: Boolean,
     callbacks: SettingsCallbacks,
+    /** Opens the podcast add dialog, the same one the podcast screen's "+" opens. */
+    onOpenPodcastSearch: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -145,9 +151,33 @@ fun SettingsScreen(
             }
         }
 
-        item { CategoryHeader(stringResource(R.string.pref_maintenance_title)) }
+        // The radio and the podcast entries are laid out as the same pair of sections: what
+        // you add or look up first, then the file that carries a whole list in or out, then
+        // the one action that reaches every entry at once. The screens themselves are
+        // symmetric too, so the settings say the same thing about both.
+        item { CategoryHeader(stringResource(R.string.pref_section_radio_title)) }
         item {
             SettingsGroup {
+                SettingsRow(
+                    title = stringResource(R.string.pref_find_station_title),
+                    summary = stringResource(R.string.pref_find_station_summary),
+                    icon = R.drawable.ic_radio_24dp,
+                    onClick = callbacks.onOpenStationSearch,
+                )
+                SettingsRow(
+                    title = stringResource(R.string.pref_playlist_import_title),
+                    summary = stringResource(R.string.pref_playlist_import_summary),
+                    icon = R.drawable.ic_playlist_add_24dp,
+                    onClick = callbacks.onImportPlaylist,
+                )
+                // One entry for both playlist formats. Which of the two is written is asked
+                // in a dialog rather than through two near-identical rows.
+                SettingsRow(
+                    title = stringResource(R.string.pref_playlist_export_title),
+                    summary = stringResource(R.string.pref_playlist_export_summary),
+                    icon = R.drawable.ic_playlist_export_24dp,
+                    onClick = { showExportFormatDialog = true },
+                )
                 SettingsRow(
                     title = stringResource(R.string.pref_update_station_images_title),
                     summary = stringResource(R.string.pref_update_station_images_summary),
@@ -163,32 +193,35 @@ fun SettingsScreen(
             }
         }
 
-        item { CategoryHeader(stringResource(R.string.pref_backup_import_export_title)) }
+        item { CategoryHeader(stringResource(R.string.pref_section_podcast_title)) }
         item {
             SettingsGroup {
-                // One entry for both playlist formats. Which of the two is written is asked
-                // in a dialog rather than through two near-identical rows.
+                // The same three ways in the podcast screen has: by name, by a whole OPML
+                // list, and the refresh that reaches every subscription.
                 SettingsRow(
-                    title = stringResource(R.string.pref_playlist_export_title),
-                    summary = stringResource(R.string.pref_playlist_export_summary),
-                    icon = R.drawable.ic_playlist_export_24dp,
-                    onClick = { showExportFormatDialog = true },
+                    title = stringResource(R.string.pref_find_podcast_title),
+                    summary = stringResource(R.string.pref_find_podcast_summary),
+                    icon = R.drawable.ic_podcast_24dp,
+                    onClick = onOpenPodcastSearch,
                 )
-                SettingsRow(
-                    title = stringResource(R.string.pref_playlist_import_title),
-                    summary = stringResource(R.string.pref_playlist_import_summary),
-                    icon = R.drawable.ic_playlist_add_24dp,
-                    onClick = callbacks.onImportPlaylist,
-                )
-                // A subscription list travels as OPML, the same way a station list travels as
-                // M3U - so it sits right next to that import rather than only in the podcast
-                // screen's add dialog.
                 SettingsRow(
                     title = stringResource(R.string.pref_opml_import_title),
                     summary = stringResource(R.string.pref_opml_import_summary),
-                    icon = R.drawable.ic_podcast_24dp,
+                    icon = R.drawable.ic_playlist_add_24dp,
                     onClick = callbacks.onImportOpml,
                 )
+                SettingsRow(
+                    title = stringResource(R.string.pref_podcast_refresh_all_title),
+                    summary = stringResource(R.string.pref_podcast_refresh_all_summary),
+                    icon = R.drawable.ic_refresh_24dp,
+                    onClick = callbacks.onRefreshAllPodcasts,
+                )
+            }
+        }
+
+        item { CategoryHeader(stringResource(R.string.pref_backup_import_export_title)) }
+        item {
+            SettingsGroup {
                 SettingsRow(
                     title = stringResource(R.string.pref_station_export_title),
                     summary = stringResource(R.string.pref_station_export_summary),

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,9 +44,11 @@ import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -77,6 +80,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.jamal2367.urlradio.R
 import com.jamal2367.urlradio.core.Station
+import com.jamal2367.urlradio.ui.AppHeaderSpec
 import java.text.NumberFormat
 import kotlinx.coroutines.launch
 
@@ -154,6 +158,7 @@ fun FindStationDialog(
     onSelectAll: () -> Unit,
     onClearSelection: () -> Unit,
     onAdd: (List<Station>) -> Unit,
+    onImportM3u: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     StationPickerDialog(
@@ -210,6 +215,33 @@ fun FindStationDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+
+            // The counterpart of the podcast dialog's OPML import: one file, every station in
+            // it, in the same place and the same shape as that button.
+            HorizontalDivider(modifier = Modifier.padding(top = 16.dp))
+            Text(
+                text = stringResource(R.string.dialog_find_station_m3u_message),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+            OutlinedButton(
+                onClick = onImportM3u,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp, bottom = 4.dp)
+                    .height(AppHeaderSpec.ControlHeight),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_playlist_add_24dp),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = stringResource(R.string.dialog_find_station_m3u_import),
+                    modifier = Modifier.padding(start = 8.dp),
                 )
             }
         },

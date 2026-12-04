@@ -51,6 +51,12 @@ fun FolderManagerDialog(
     onRename: (String, String) -> Unit,
     onDelete: (String) -> Unit,
     onDismiss: () -> Unit,
+    /* What the entries are called in this screen: stations on the radio, subscriptions on the
+       podcasts. The dialog itself is the same one both lists open. */
+    countLabel: @Composable (Int) -> String = { count ->
+        stringResource(R.string.folder_station_count, count)
+    },
+    emptyMessage: String = stringResource(R.string.folders_empty),
 ) {
     var newName by rememberSaveable { mutableStateOf("") }
     // the folder whose name is being edited, and the name typed in its field
@@ -100,7 +106,7 @@ fun FolderManagerDialog(
 
                 if (folders.isEmpty()) {
                     Text(
-                        text = stringResource(R.string.folders_empty),
+                        text = emptyMessage,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 8.dp),
@@ -158,7 +164,7 @@ fun FolderManagerDialog(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = stringResource(R.string.folder_station_count, count),
+                                    text = countLabel(count),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -194,15 +200,17 @@ fun FolderManagerDialog(
 }
 
 
-/* Asks before a folder is removed - its stations stay, which the message spells out. */
+/* Asks before a folder is removed - what it held stays, which the message spells out. */
 @Composable
 fun FolderDeleteDialog(
     folderName: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    /* The radio and the podcast folders hold different things, so each says what stays. */
+    message: String = stringResource(R.string.folder_delete_message, folderName),
 ) {
     ConfirmDialog(
-        message = stringResource(R.string.folder_delete_message, folderName),
+        message = message,
         confirmLabel = stringResource(R.string.folder_delete),
         onConfirm = onConfirm,
         onDismiss = onDismiss,

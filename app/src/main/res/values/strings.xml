@@ -27,6 +27,8 @@
     <string name="dialog_find_station_button_add_count">Add (%1$d)</string>
     <string name="dialog_find_station_empty_hint">Search for a station name, or paste a stream address.</string>
     <string name="dialog_find_station_hint">Name or stream address</string>
+    <string name="dialog_find_station_m3u_import">Add a whole M3U file</string>
+    <string name="dialog_find_station_m3u_message">Pick a .m3u or .pls playlist holding several stations and every station in it is added at once. Any folder the file names (#EXTGRP) comes along too.</string>
     <string name="dialog_find_station_no_results">No results found.</string>
     <string name="dialog_find_station_title">Find Stations</string>
     <string name="dialog_generic_button_cancel">Cancel</string>
@@ -71,6 +73,11 @@
     <string name="folder_empty_message">No stations in this folder yet. Long-press a station and pick a folder for it.</string>
 
     <!-- Player -->
+    <string name="folder_add">Add folder</string>
+    <string name="folders_empty_podcasts">No folders yet. Make one with the + chip above, then pick a folder from a podcast’s menu.</string>
+    <string name="folder_podcast_count">%1$d subscriptions</string>
+    <string name="folder_delete_podcast_message">Delete the folder “%1$s”? Its subscriptions stay in your list, without a folder.</string>
+    <string name="folder_all_podcasts">All podcasts</string>
     <string name="player_sheet_h2_station_metadata">Currently playing</string>
     <string name="player_sheet_h2_stream_url">Streaming link</string>
 
@@ -211,6 +218,9 @@
     <string name="tab_radio">Radio</string>
     <string name="tab_podcasts">Podcasts</string>
     <string name="podcast_add_feed">Add Feed</string>
+    <string name="podcast_add_title">Add podcast</string>
+    <string name="podcast_move_to_folder">Move to folder</string>
+    <string name="podcast_empty_folder_message">No podcasts in this folder yet. Long-press a subscription and pick a folder for it.</string>
     <string name="podcast_refresh_all">Refresh All</string>
     <string name="podcast_refresh">Refresh</string>
     <string name="podcast_remove">Unsubscribe</string>
@@ -268,5 +278,13 @@
     <string name="snackbar_podcast_opml_not_opml">This file is not an OPML subscription list.</string>
     <string name="snackbar_podcast_opml_empty">No podcast feed address was found in this file.</string>
     <string name="pref_opml_import_title">Import Podcast OPML</string>
+    <string name="pref_section_radio_title">Radio</string>
+    <string name="pref_section_podcast_title">Podcasts</string>
+    <string name="pref_find_station_title">Find a station</string>
+    <string name="pref_find_station_summary">Look a station up by name or stream address and add it.</string>
+    <string name="pref_find_podcast_title">Find a podcast</string>
+    <string name="pref_find_podcast_summary">Look a show up by name or feed address and subscribe to it.</string>
+    <string name="pref_podcast_refresh_all_title">Refresh all podcasts</string>
+    <string name="pref_podcast_refresh_all_summary">Read every subscribed feed again and pick up the new episodes.</string>
     <string name="pref_opml_import_summary">Add podcasts from an OPML subscription list, as exported by another podcast app.</string>
 </resources>
