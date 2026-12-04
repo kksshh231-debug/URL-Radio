@@ -63,6 +63,8 @@ data class SettingsCallbacks(
     val onThemeSelected: (String) -> Unit,
     val onUpdateStationImages: () -> Unit,
     val onRemoveAllStations: () -> Unit,
+    /** Wipes every podcast subscription, the same way onRemoveAllStations wipes the stations. */
+    val onRemoveAllPodcasts: () -> Unit,
     /** Opens the radio's find dialog - the same one the radio screen's "+" opens. */
     val onOpenStationSearch: () -> Unit,
     val onImportPlaylist: () -> Unit,
@@ -106,6 +108,7 @@ fun SettingsScreen(
     var showThemeDialog by remember { mutableStateOf(false) }
     var showExportFormatDialog by remember { mutableStateOf(false) }
     var showRemoveAllDialog by remember { mutableStateOf(false) }
+    var showRemoveAllPodcastsDialog by remember { mutableStateOf(false) }
     var showRecordingFormatDialog by remember { mutableStateOf(false) }
     var showRecordingBitrateDialog by remember { mutableStateOf(false) }
 
@@ -204,6 +207,14 @@ fun SettingsScreen(
                     summary = stringResource(R.string.pref_remove_all_stations_summary),
                     icon = R.drawable.ic_remove_circle_24dp,
                     onClick = { showRemoveAllDialog = true },
+                )
+                // Directly under the radio's own wipe, as the same action for the other list:
+                // both empty everything they hold after one confirmation.
+                SettingsRow(
+                    title = stringResource(R.string.pref_remove_all_podcasts_title),
+                    summary = stringResource(R.string.pref_remove_all_podcasts_summary),
+                    icon = R.drawable.ic_remove_circle_24dp,
+                    onClick = { showRemoveAllPodcastsDialog = true },
                 )
             }
         }
@@ -412,6 +423,18 @@ fun SettingsScreen(
             confirmLabel = stringResource(R.string.dialog_yes_no_positive_button_remove_all_stations),
             onConfirm = callbacks.onRemoveAllStations,
             onDismiss = { showRemoveAllDialog = false },
+        )
+    }
+
+    if (showRemoveAllPodcastsDialog) {
+        // The same confirmation the radio's wipe uses: a whole list gone cannot be undone,
+        // and there is no per-subscription swipe to fall back on here.
+        ConfirmDialog(
+            title = stringResource(R.string.pref_remove_all_podcasts_title),
+            message = stringResource(R.string.dialog_yes_no_message_remove_all_podcasts),
+            confirmLabel = stringResource(R.string.dialog_yes_no_positive_button_remove_all_podcasts),
+            onConfirm = callbacks.onRemoveAllPodcasts,
+            onDismiss = { showRemoveAllPodcastsDialog = false },
         )
     }
 }

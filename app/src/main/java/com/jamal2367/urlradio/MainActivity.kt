@@ -342,6 +342,8 @@ class MainActivity : ComponentActivity() {
                     snackbarHostState.showSnackbar(
                         getString(R.string.snackbar_podcast_refresh_many_failed, notice.failed)
                     )
+                is PodcastNotice.AllRemoved ->
+                    snackbarHostState.showSnackbar(getString(R.string.snackbar_podcast_all_removed))
                 null -> Unit
             }
             if (podcastNotice != null) podcastsViewModel.consumeNotice()
@@ -497,6 +499,15 @@ class MainActivity : ComponentActivity() {
                             // wants to be on its way to storage before that happens.
                             stationsViewModel.removeAllStations()
                             playback.pause()
+                        },
+                        onRemoveAllPodcasts = {
+                            // The same order as the stations' wipe, and the same stop: only a
+                            // podcast is paused, since a station of the radio list is not
+                            // being removed here.
+                            podcastsViewModel.removeAll()
+                            if (playback.isPodcast(playbackState.stationUuid)) {
+                                playback.pause()
+                            }
                         },
                         onImportPlaylist = { launchPlaylistPicker() },
                         onImportOpml = { launchOpmlPicker() },

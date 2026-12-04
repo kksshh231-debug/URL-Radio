@@ -142,4 +142,15 @@ data class PodcastLibrary(
         ).toMutableList()
         return updated
     }
+
+    /**
+     * The library with every subscription gone, which is what the settings' "remove all
+     * podcasts" writes: the folders stay, exactly as the station collection keeps its own
+     * folders when every station is removed, and the library handed in is left untouched so
+     * the caller can still read the episodes out of it before it goes.
+     */
+    fun withoutPodcasts(): PodcastLibrary = PodcastLibrary(
+        podcasts = mutableListOf(),
+        folders = folders.toMutableList(),
+    )
 }

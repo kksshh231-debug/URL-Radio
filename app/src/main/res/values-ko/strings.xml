@@ -33,9 +33,11 @@
     <string name="dialog_station_picker_hint">길게 누르면 방송국 미리 듣기</string>
     <string name="dialog_station_picker_select_all">모두 선택</string>
     <string name="dialog_station_picker_selected">%1$d개 선택됨</string>
+    <string name="dialog_yes_no_message_remove_all_podcasts">모든 팟캐스트를 삭제할까요? 되돌릴 수 없습니다.</string>
     <string name="dialog_yes_no_message_remove_all_stations">모든 방송국을 삭제할까요? 되돌릴 수 없습니다.</string>
     <string name="dialog_yes_no_message_remove_station">이 방송국을 삭제할까요?</string>
     <string name="dialog_yes_no_positive_button_default">예</string>
+    <string name="dialog_yes_no_positive_button_remove_all_podcasts">모두 삭제</string>
     <string name="dialog_yes_no_positive_button_remove_all_stations">모두 삭제</string>
     <string name="dialog_yes_no_positive_button_remove_station">삭제</string>
     <string name="fragment_settings_title">설정</string>
@@ -102,6 +104,8 @@
     <string name="pref_theme_selection_mode_light_summary">항상 밝은 색 구성표를 사용합니다.</string>
     <string name="pref_theme_selection_summary">현재 테마:</string>
     <string name="pref_theme_selection_title">앱 테마</string>
+    <string name="pref_remove_all_podcasts_summary">구독한 모든 팟캐스트와 진행 기록을 삭제합니다.</string>
+    <string name="pref_remove_all_podcasts_title">모든 팟캐스트 삭제</string>
     <string name="pref_remove_all_stations_summary">모음의 모든 방송국을 이미지와 함께 삭제합니다.</string>
     <string name="pref_remove_all_stations_title">모든 방송국 삭제</string>
     <string name="pref_update_station_images_summary">모든 방송국 이미지의 최신 버전을 다운로드합니다.</string>
@@ -242,6 +246,7 @@
     <string name="dialog_podcast_error_unreachable">피드에 연결하지 못했습니다.</string>
     <string name="dialog_podcast_error_not_a_feed">이 주소는 팟캐스트 피드가 아닙니다.</string>
     <string name="dialog_podcast_error_already_subscribed">이미 구독한 피드입니다.</string>
+    <string name="snackbar_podcast_all_removed">모든 팟캐스트를 삭제했습니다.</string>
     <string name="snackbar_podcast_added">구독 추가: %1$s</string>
     <string name="snackbar_podcast_removed">구독 취소: %1$s</string>
     <string name="snackbar_podcast_refresh_failed">%1$s 를(을) 읽지 못했습니다</string>

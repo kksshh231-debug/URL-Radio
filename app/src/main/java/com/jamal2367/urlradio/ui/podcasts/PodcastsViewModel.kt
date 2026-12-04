@@ -87,6 +87,8 @@ sealed interface PodcastNotice {
     data class ImportFailed(val problem: OpmlHelper.Problem) : PodcastNotice
     /** Refreshing them all: one snackbar rather than one per feed that did not answer. */
     data class RefreshManyFailed(val failed: Int) : PodcastNotice
+    /** Every subscription wiped at once from the settings - the podcast side of remove-all. */
+    data object AllRemoved : PodcastNotice
 }
 
 class PodcastsViewModel(application: Application) : AndroidViewModel(application) {
@@ -297,6 +299,26 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
         save(PodcastLibrary(podcasts, current.folders.toMutableList()))
         PodcastProgressRepository.forget(getApplication(), podcast.episodes.map { it.id })
         _notice.value = PodcastNotice.Removed(podcast.title)
+    }
+
+    /**
+     * Unsubscribes from every feed at once - the podcast side of the settings' "remove all
+     * stations".
+     *
+     * The subscriptions go and so do the listening positions their episodes were filed under,
+     * the same cleanup the single unsubscribe does for one feed. The folders stay: emptying the
+     * station collection leaves its folders in place, and a folder the user made is theirs to
+     * keep. The empty library goes through save(), so the screen shows the empty list at once
+     * and podcasts.json holds the empty library afterwards.
+     */
+    fun removeAll() {
+        val current: PodcastLibrary = _library.value
+        if (current.podcasts.isEmpty()) return
+        val episodeIds: List<String> = current.podcasts
+            .flatMap { podcast -> podcast.episodes.map { it.id } }
+        save(current.withoutPodcasts())
+        PodcastProgressRepository.forget(getApplication(), episodeIds)
+        _notice.value = PodcastNotice.AllRemoved
     }
 
     /* ---- folders ---- */
