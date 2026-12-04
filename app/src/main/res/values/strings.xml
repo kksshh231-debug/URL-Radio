@@ -7,6 +7,7 @@
     <!-- Accessibility Descriptions -->
     <string name="descr_app_icon">App icon depicting an old radio</string>
     <string name="descr_card_starred_station">Starred station</string>
+    <string name="descr_card_starred_podcast">Starred podcast</string>
     <string name="descr_expanded_player_metadata_copy_button">Copy the now playing information</string>
     <string name="descr_expanded_player_metadata_next_button">Next now playing metadata entry</string>
     <string name="descr_expanded_player_metadata_previous_button">Previous now playing metadata entry</string>
@@ -226,6 +227,9 @@
     <string name="podcast_add_feed">Add Feed</string>
     <string name="podcast_add_title">Add podcast</string>
     <string name="podcast_move_to_folder">Move to folder</string>
+    <string name="podcast_star_add">Add to favorites</string>
+    <string name="podcast_star_remove">Remove from favorites</string>
+    <string name="podcasts_favorites_empty">No favorites yet. Star a podcast and it shows up here.</string>
     <string name="podcast_empty_folder_message">No podcasts in this folder yet. Long-press a subscription and pick a folder for it.</string>
     <string name="podcast_refresh_all">Refresh All</string>
     <string name="podcast_refresh">Refresh</string>

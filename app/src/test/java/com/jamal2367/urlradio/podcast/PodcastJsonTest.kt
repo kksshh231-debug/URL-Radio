@@ -103,6 +103,36 @@ class PodcastJsonTest {
     }
 
     @Test
+    fun aStarredSubscriptionRoundTrips() {
+        val library = PodcastLibrary(
+            podcasts = mutableListOf(
+                Podcast(feedUrl = "https://example.org/a.xml", title = "컬투쇼", starred = true),
+                Podcast(feedUrl = "https://example.org/b.xml", title = "The Daily"),
+            ),
+        )
+
+        val restored = PodcastJson.libraryFromJson(PodcastJson.toJson(library))!!
+
+        assertTrue(restored.podcasts.first { it.title == "컬투쇼" }.starred)
+        assertFalse(restored.podcasts.first { it.title == "The Daily" }.starred)
+        // what the favourites chip lists after a restart
+        assertEquals(listOf("컬투쇼"), restored.favorites().map { it.title })
+    }
+
+    @Test
+    fun aFileWithoutTheStarFieldLoadsWithNothingStarred() {
+        // What an older build (or a hand-edited file) hands over: no starred field at all.
+        val json = """
+            {"podcasts":[{"feedUrl":"https://example.org/feed.xml","title":"옛날 피드"}]}
+        """.trimIndent()
+
+        val library = PodcastStore.normalize(PodcastJson.libraryFromJson(json)!!)
+
+        assertFalse(library.podcasts.single().starred)
+        assertEquals(emptyList<Podcast>(), library.favorites())
+    }
+
+    @Test
     fun progressRoundTrip() {
         val progress = mapOf(
             "ep-001" to EpisodeProgress(

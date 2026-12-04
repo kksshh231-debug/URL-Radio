@@ -189,6 +189,8 @@ data class PodcastActions(
     val onSearchPodcasts: suspend (String) -> PodcastSearchOutcome,
     val onRefresh: (String) -> Unit,
     val onRemove: (String) -> Unit,
+    /** Stars a subscription, or takes the star off again. */
+    val onToggleStarred: (String) -> Unit,
     val onToggleEpisode: (Podcast, PodcastEpisode) -> Unit,
     /** Opens the file picker for an OPML subscription list. */
     val onImportOpml: () -> Unit,
@@ -637,6 +639,7 @@ private fun ContentPane(
             onBack = onClosePodcast,
             onToggleEpisode = { episode -> actions.podcasts.onToggleEpisode(podcast, episode) },
             onRefresh = { actions.podcasts.onRefresh(podcast.uuid) },
+            onToggleStarred = { actions.podcasts.onToggleStarred(podcast.uuid) },
             onRemove = {
                 actions.podcasts.onRemove(podcast.uuid)
                 onClosePodcast()
@@ -664,6 +667,7 @@ private fun ContentPane(
             onOpenPodcast = { opened -> onOpenPodcast(opened.uuid) },
             onToggleEpisode = actions.podcasts.onToggleEpisode,
             onRefresh = { refreshed -> actions.podcasts.onRefresh(refreshed.uuid) },
+            onToggleStarred = { starred -> actions.podcasts.onToggleStarred(starred.uuid) },
             onRemove = { removed -> actions.podcasts.onRemove(removed.uuid) },
             onCreateFolder = actions.podcasts.onCreateFolder,
             onRenameFolder = actions.podcasts.onRenameFolder,

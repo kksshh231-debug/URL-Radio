@@ -160,6 +160,16 @@ class PodcastFeedParserTest {
     }
 
     @Test
+    fun refreshKeepsTheFavouriteMark() {
+        val first = PodcastFeedParser.parse(sampleFeed, feedUrl)
+        first.starred = true
+
+        val refreshed = PodcastFeedParser.parse(sampleFeed, feedUrl, first)
+
+        assertTrue(refreshed.starred)
+    }
+
+    @Test
     fun mediaContentAndAudioLinkAreFallbacks() {
         val feed = """
             <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>

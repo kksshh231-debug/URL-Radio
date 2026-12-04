@@ -67,6 +67,11 @@ data class Podcast(
      * in "all" exactly as before.
      */
     @Expose var folderId: String = String(),
+    /**
+     * Marked as a favourite, exactly as a station is: the chip row's 즐겨찾기 shows these,
+     * and a library from an older version has none starred.
+     */
+    @Expose var starred: Boolean = false,
 ) {
 
     fun episodeCount(): Int = episodes.size
@@ -89,6 +94,7 @@ data class Podcast(
         lastUpdated = lastUpdated,
         episodes = episodes.map { it.copy() }.toMutableList(),
         folderId = folderId,
+        starred = starred,
     )
 }
 
@@ -117,4 +123,23 @@ data class PodcastLibrary(
 
     /* The folder with this uuid, or null for "no folder" and for one that is gone */
     fun folder(uuid: String): Folder? = folders.firstOrNull { it.uuid == uuid }
+
+    /* The subscriptions starred as favourites, in library order. */
+    fun favorites(): List<Podcast> = podcasts.filter { it.starred }
+
+    /**
+     * Turns the favourite mark of one subscription on or off and returns the library that
+     * follows, the way the station collection does it: the favourites move to the front, so
+     * the 즐겨찾기 list is a plain prefix and a starred show also comes first in the full
+     * list. The same library comes back when nothing carries this uuid.
+     */
+    fun toggleStarred(uuid: String): PodcastLibrary {
+        val updated: PodcastLibrary = deepCopy()
+        val podcast: Podcast = updated.podcast(uuid) ?: return this
+        podcast.starred = !podcast.starred
+        updated.podcasts = (
+            updated.podcasts.filter { it.starred } + updated.podcasts.filter { !it.starred }
+        ).toMutableList()
+        return updated
+    }
 }

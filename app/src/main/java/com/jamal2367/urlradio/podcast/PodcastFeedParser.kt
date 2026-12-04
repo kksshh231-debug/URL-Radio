@@ -124,6 +124,8 @@ object PodcastFeedParser {
             episodes = combined.toMutableList(),
             // refreshing a feed must not cost it the folder it was filed in
             folderId = existing?.folderId ?: String(),
+            // nor the favourite mark it was given
+            starred = existing?.starred ?: false,
         )
     }
 

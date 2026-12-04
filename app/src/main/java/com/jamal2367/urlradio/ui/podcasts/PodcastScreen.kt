@@ -80,6 +80,7 @@ import com.jamal2367.urlradio.podcast.PodcastProgressRules
 import com.jamal2367.urlradio.ui.AppHeader
 import com.jamal2367.urlradio.ui.AppHeaderSpec
 import com.jamal2367.urlradio.ui.FOLDER_FILTER_ALL
+import com.jamal2367.urlradio.ui.FolderChip
 import com.jamal2367.urlradio.ui.FolderChipRow
 import com.jamal2367.urlradio.ui.FolderNameDialog
 import com.jamal2367.urlradio.ui.FolderPickerDialog
@@ -99,6 +100,10 @@ data class PodcastNowPlaying(
     val podcastTitle: String,
     val imageUrl: String,
 )
+
+/** The filter value that means "only the starred subscriptions" - the station list's own
+ * favourites value, so the same chip picks the same kind of list on either screen. */
+const val PODCAST_FILTER_FAVORITES: String = "@favorites"
 
 /* ---- library ---- */
 
@@ -123,6 +128,7 @@ fun PodcastLibraryScreen(
     onOpenPodcast: (Podcast) -> Unit,
     onToggleEpisode: (Podcast, PodcastEpisode) -> Unit,
     onRefresh: (Podcast) -> Unit,
+    onToggleStarred: (Podcast) -> Unit,
     onRemove: (Podcast) -> Unit,
     onCreateFolder: (String) -> Unit,
     onRenameFolder: (String, String) -> Unit,
@@ -142,10 +148,18 @@ fun PodcastLibraryScreen(
     val folderCounts: Map<String, Int> = remember(podcasts) {
         podcasts.groupingBy { it.folderId }.eachCount()
     }
-    // Everything, or the one folder the chips are pointing at.
-    val folderPodcasts: List<Podcast> = remember(podcasts, folderFilter) {
-        if (folderFilter == FOLDER_FILTER_ALL) podcasts
-        else podcasts.filter { it.folderId == folderFilter }
+    // The starred ones, which the favourites chip shows and which the library keeps at the
+    // front (PodcastLibrary.toggleStarred) - the same prefix the station collection keeps.
+    val favoritePodcasts: List<Podcast> = remember(podcasts) {
+        podcasts.filter { it.starred }
+    }
+    // Everything, or the one folder the chips are pointing at - or the favourites.
+    val folderPodcasts: List<Podcast> = remember(podcasts, folderFilter, favoritePodcasts) {
+        when {
+            folderFilter == PODCAST_FILTER_FAVORITES -> favoritePodcasts
+            folderFilter == FOLDER_FILTER_ALL -> podcasts
+            else -> podcasts.filter { it.folderId == folderFilter }
+        }
     }
     // The search looks at a show's name and its author, inside the folder that is showing -
     // the same rule the station list follows for its own list. Switched off in the settings,
@@ -195,7 +209,16 @@ fun PodcastLibraryScreen(
                             onCreateFolder = { showCreateFolder = true },
                             onFolderLongPress = { folderToEdit = it },
                             modifier = Modifier.weight(1f),
-                        )
+                        ) {
+                            // The same chip the station list puts between "all" and the
+                            // folders, in the same place and the same colour.
+                            FolderChip(
+                                label = stringResource(R.string.tab_stations_favorites),
+                                selected = folderFilter == PODCAST_FILTER_FAVORITES,
+                                onClick = { onFolderFilterChange(PODCAST_FILTER_FAVORITES) },
+                                accentColor = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                         HeaderCircleButton(
                             icon = R.drawable.ic_folder_24dp,
                             contentDescription = stringResource(R.string.folders_title),
@@ -236,6 +259,24 @@ fun PodcastLibraryScreen(
                     modifier = Modifier
                         .align(Alignment.Center)
                         .padding(horizontal = 24.dp),
+                )
+            }
+        }
+    } else if (folderFilter == PODCAST_FILTER_FAVORITES && favoritePodcasts.isEmpty()) {
+        // A static message, not a scrolling list - the same screen the station list shows
+        // when its favourites chip is picked and nothing is starred yet.
+        Column(modifier = Modifier.fillMaxSize()) {
+            header(Modifier.padding(horizontal = 12.dp))
+
+            Box(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.podcasts_favorites_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 32.dp),
                 )
             }
         }
@@ -290,6 +331,7 @@ fun PodcastLibraryScreen(
                         isPlaying = isPlaying,
                         onOpen = { onOpenPodcast(podcast) },
                         onRefresh = { onRefresh(podcast) },
+                        onToggleStarred = { onToggleStarred(podcast) },
                         onToggleEpisode = { episode -> onToggleEpisode(podcast, episode) },
                         onMoveToFolder = { filingPodcast = podcast },
                         onRemoveRequest = { pendingRemove = podcast },
@@ -432,6 +474,7 @@ private fun PodcastCard(
     isPlaying: Boolean,
     onOpen: () -> Unit,
     onRefresh: () -> Unit,
+    onToggleStarred: () -> Unit,
     onToggleEpisode: (PodcastEpisode) -> Unit,
     onMoveToFolder: () -> Unit,
     onRemoveRequest: () -> Unit,
@@ -460,12 +503,34 @@ private fun PodcastCard(
                     .weight(1f)
                     .padding(horizontal = 12.dp)
             ) {
-                Text(
-                    text = podcast.title,
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = podcast.title,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    // The same mark the station card shows beside its name: a light circle
+                    // in the accent color with the fully-opaque icon on top.
+                    if (podcast.starred) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_favorite_default_24dp),
+                                contentDescription = stringResource(R.string.descr_card_starred_podcast),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = podcastMetaLine(podcast, folderName),
                     style = MaterialTheme.typography.bodySmall,
@@ -527,6 +592,20 @@ private fun PodcastCard(
                     )
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(
+                                    if (podcast.starred) R.string.podcast_star_remove
+                                    else R.string.podcast_star_add
+                                )
+                            )
+                        },
+                        onClick = {
+                            menuOpen = false
+                            onToggleStarred()
+                        },
+                    )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.podcast_refresh)) },
                         enabled = !refreshing,
@@ -598,6 +677,7 @@ fun PodcastDetailScreen(
     onBack: () -> Unit,
     onToggleEpisode: (PodcastEpisode) -> Unit,
     onRefresh: () -> Unit,
+    onToggleStarred: () -> Unit,
     onRemove: () -> Unit,
     onAssignFolder: (String) -> Unit,
     onOpenRadio: () -> Unit,
@@ -647,6 +727,20 @@ fun PodcastDetailScreen(
                             )
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        stringResource(
+                                            if (podcast.starred) R.string.podcast_star_remove
+                                            else R.string.podcast_star_add
+                                        )
+                                    )
+                                },
+                                onClick = {
+                                    menuOpen = false
+                                    onToggleStarred()
+                                },
+                            )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.podcast_refresh)) },
                                 onClick = {

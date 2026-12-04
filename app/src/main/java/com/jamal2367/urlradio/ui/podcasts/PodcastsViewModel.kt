@@ -326,6 +326,16 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
+     * Stars or unstars a subscription, saved at once - the same immediate write the station
+     * list does for its own favourites, so closing the app right after keeps the mark.
+     */
+    fun toggleStarred(podcastUuid: String) {
+        val updated: PodcastLibrary = _library.value.toggleStarred(podcastUuid)
+        if (updated === _library.value) return
+        save(updated)
+    }
+
+    /**
      * Reads the library from storage again. A backup restore writes the file underneath the
      * app, so the screen has to be told to read it back - the subscriptions and their folders
      * then show up without a restart.

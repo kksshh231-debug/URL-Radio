@@ -2,6 +2,7 @@
 <resources>
     <string name="descr_app_icon">오래된 라디오가 그려진 앱 아이콘</string>
     <string name="descr_card_starred_station">즐겨찾는 방송국</string>
+    <string name="descr_card_starred_podcast">즐겨찾는 팟캐스트</string>
     <string name="descr_expanded_player_metadata_copy_button">현재 곡 정보 복사</string>
     <string name="descr_expanded_player_metadata_next_button">곡 기록의 다음 항목</string>
     <string name="descr_expanded_player_metadata_previous_button">곡 기록의 이전 항목</string>
@@ -193,6 +194,9 @@
     <string name="podcast_add_feed">피드 추가</string>
     <string name="podcast_add_title">팟캐스트 추가</string>
     <string name="podcast_move_to_folder">폴더로 이동</string>
+    <string name="podcast_star_add">즐겨찾기 추가</string>
+    <string name="podcast_star_remove">즐겨찾기 해제</string>
+    <string name="podcasts_favorites_empty">별표를 누른 팟캐스트가 여기에 표시됩니다.</string>
     <string name="podcast_empty_folder_message">이 폴더에 아직 팟캐스트가 없습니다. 구독을 길게 눌러 폴더를 지정하세요.</string>
     <string name="podcast_refresh_all">모두 새로고침</string>
     <string name="podcast_refresh">새로고침</string>

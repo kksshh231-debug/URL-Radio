@@ -558,6 +558,7 @@ class MainActivity : ComponentActivity() {
                         onSearchPodcasts = { term -> podcastsViewModel.searchPodcasts(term) },
                         onRefresh = { uuid -> podcastsViewModel.refresh(uuid) },
                         onRemove = podcastsViewModel::remove,
+                        onToggleStarred = podcastsViewModel::toggleStarred,
                         onImportOpml = { launchOpmlPicker() },
                         onCreateFolder = podcastsViewModel::createFolder,
                         onRenameFolder = podcastsViewModel::renameFolder,
