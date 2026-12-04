@@ -44,6 +44,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -144,6 +145,12 @@ const val PODCAST_FILTER_FAVORITES: String = "@favorites"
 fun PodcastLibraryScreen(
     podcasts: List<Podcast>,
     folders: List<Folder>,
+    /**
+     * Whether podcasts.json has been read once (PodcastsViewModel.libraryLoaded). Until it has,
+     * an empty [podcasts] means "still reading", not "nothing subscribed". Defaults to true so
+     * a caller that has nothing to wait for keeps the screen exactly as it was.
+     */
+    libraryLoaded: Boolean = true,
     folderFilter: String,
     onFolderFilterChange: (String) -> Unit,
     /** The setting that puts a search field above the list, as the station list has one. */
@@ -272,7 +279,20 @@ fun PodcastLibraryScreen(
         }
     }
 
-    if (podcasts.isEmpty()) {
+    if (podcastLibraryStage(podcasts.size, libraryLoaded) == PodcastLibraryStage.Loading) {
+        // The first read of the library is still running. The header is already there; under
+        // it only the spinner, and neither the empty state nor the folder chips, so nothing
+        // says "no podcasts subscribed" for a moment before the subscriptions appear.
+        Column(modifier = Modifier.fillMaxSize()) {
+            header(Modifier.padding(horizontal = 12.dp))
+
+            Box(modifier = Modifier.weight(1f)) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            }
+        }
+    } else if (podcasts.isEmpty()) {
         // Before the first subscription this screen does not scroll, exactly as the radio's
         // does before the first station: the header at the top, and the empty state in the
         // middle of what is left under it. The "+" in the header is the one way in - it is

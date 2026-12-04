@@ -140,6 +140,8 @@ data class AppState(
     /** The setting that puts a search field above the podcast list, as the station one does. */
     val podcastSearchEnabled: Boolean,
     val podcastLibrary: PodcastLibrary,
+    /** Whether podcasts.json has been read once - until then the library's empty state waits. */
+    val podcastLibraryLoaded: Boolean,
     val podcastProgress: Map<String, EpisodeProgress>,
     val refreshingPodcasts: Set<String>,
     /** Non-null while an OPML file is being read into the library. */
@@ -652,6 +654,7 @@ private fun ContentPane(
         PodcastLibraryScreen(
             podcasts = state.podcastLibrary.podcasts,
             folders = state.podcastLibrary.folders,
+            libraryLoaded = state.podcastLibraryLoaded,
             folderFilter = podcastFolder,
             onFolderFilterChange = onPodcastFolderChange,
             podcastSearchEnabled = state.podcastSearchEnabled,

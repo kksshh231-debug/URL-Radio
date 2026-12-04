@@ -98,6 +98,16 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
     private val _library = MutableStateFlow(PodcastLibrary())
     val library: StateFlow<PodcastLibrary> = _library.asStateFlow()
 
+    /**
+     * Whether podcasts.json has been read once.
+     *
+     * False until that first read is over, so the library screen can hold its empty state
+     * back while the subscriptions are still on their way - a fresh start must not flash
+     * "no podcasts subscribed" for a moment before the list appears.
+     */
+    private val _libraryLoaded = MutableStateFlow(false)
+    val libraryLoaded: StateFlow<Boolean> = _libraryLoaded.asStateFlow()
+
     /** Where each episode was left off. Shared with PlayerService, which does the writing. */
     val progress: StateFlow<Map<String, EpisodeProgress>> = PodcastProgressRepository.progress
 
@@ -120,10 +130,16 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
     init {
         PodcastProgressRepository.ensureLoaded(getApplication())
         viewModelScope.launch {
-            val loaded: PodcastLibrary = withContext(Dispatchers.IO) {
-                PodcastStore.readLibrary(getApplication())
+            try {
+                val loaded: PodcastLibrary = withContext(Dispatchers.IO) {
+                    PodcastStore.readLibrary(getApplication())
+                }
+                _library.value = loaded
+            } finally {
+                // A read that failed is over too: the screen shows what there is rather than
+                // waiting on a file that will not answer.
+                _libraryLoaded.value = true
             }
-            _library.value = loaded
         }
     }
 

@@ -232,6 +232,7 @@ class MainActivity : ComponentActivity() {
         val downloads by stationsViewModel.hasActiveDownloads.collectAsStateWithLifecycle()
         val searchState by searchViewModel.state.collectAsStateWithLifecycle()
         val podcastLibrary by podcastsViewModel.library.collectAsStateWithLifecycle()
+        val podcastLibraryLoaded by podcastsViewModel.libraryLoaded.collectAsStateWithLifecycle()
         val podcastProgress by podcastsViewModel.progress.collectAsStateWithLifecycle()
         val refreshingPodcasts by podcastsViewModel.refreshing.collectAsStateWithLifecycle()
         val podcastImportProgress by podcastsViewModel.importProgress.collectAsStateWithLifecycle()
@@ -423,6 +424,7 @@ class MainActivity : ComponentActivity() {
                     stationSearchEnabled = stationSearchEnabled,
                     podcastSearchEnabled = podcastSearchEnabled,
                     podcastLibrary = podcastLibrary,
+                    podcastLibraryLoaded = podcastLibraryLoaded,
                     podcastProgress = podcastProgress,
                     refreshingPodcasts = refreshingPodcasts,
                     podcastImportProgress = podcastImportProgress,
