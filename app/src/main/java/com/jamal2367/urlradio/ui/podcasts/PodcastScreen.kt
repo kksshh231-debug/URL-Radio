@@ -75,6 +75,7 @@ import com.jamal2367.urlradio.core.Folder
 import com.jamal2367.urlradio.podcast.EpisodeProgress
 import com.jamal2367.urlradio.podcast.Podcast
 import com.jamal2367.urlradio.podcast.PodcastEpisode
+import com.jamal2367.urlradio.podcast.PodcastListSearch
 import com.jamal2367.urlradio.podcast.PodcastProgressRules
 import com.jamal2367.urlradio.ui.AppHeader
 import com.jamal2367.urlradio.ui.AppHeaderSpec
@@ -83,6 +84,7 @@ import com.jamal2367.urlradio.ui.FolderChipRow
 import com.jamal2367.urlradio.ui.FolderNameDialog
 import com.jamal2367.urlradio.ui.FolderPickerDialog
 import com.jamal2367.urlradio.ui.HeaderCircleButton
+import com.jamal2367.urlradio.ui.ListSearchField
 import com.jamal2367.urlradio.ui.dialogs.ConfirmDialog
 import com.jamal2367.urlradio.ui.dialogs.FolderDeleteDialog
 import com.jamal2367.urlradio.ui.dialogs.FolderManagerDialog
@@ -107,6 +109,10 @@ fun PodcastLibraryScreen(
     folders: List<Folder>,
     folderFilter: String,
     onFolderFilterChange: (String) -> Unit,
+    /** The setting that puts a search field above the list, as the station list has one. */
+    podcastSearchEnabled: Boolean,
+    query: String,
+    onQueryChange: (String) -> Unit,
     progress: Map<String, EpisodeProgress>,
     refreshing: Set<String>,
     importProgress: OpmlImportProgress?,
@@ -137,9 +143,16 @@ fun PodcastLibraryScreen(
         podcasts.groupingBy { it.folderId }.eachCount()
     }
     // Everything, or the one folder the chips are pointing at.
-    val visiblePodcasts: List<Podcast> = remember(podcasts, folderFilter) {
+    val folderPodcasts: List<Podcast> = remember(podcasts, folderFilter) {
         if (folderFilter == FOLDER_FILTER_ALL) podcasts
         else podcasts.filter { it.folderId == folderFilter }
+    }
+    // The search looks at a show's name and its author, inside the folder that is showing -
+    // the same rule the station list follows for its own list. Switched off in the settings,
+    // there is no field and a term still typed in it filters nothing.
+    val searchTerm: String = if (podcastSearchEnabled) query.trim() else ""
+    val visiblePodcasts: List<Podcast> = remember(folderPodcasts, searchTerm) {
+        PodcastListSearch.filter(folderPodcasts, searchTerm)
     }
     val selectedFolderName: String = folders.firstOrNull { it.uuid == folderFilter }?.name.orEmpty()
 
@@ -152,43 +165,56 @@ fun PodcastLibraryScreen(
     // radio's is before the first station: chips to filter and a folder manager would have
     // nothing to act on. Refreshing all feeds is in the settings, not here.
     val header: @Composable (Modifier) -> Unit = { headerModifier ->
-        AppHeader(
-            podcastsSelected = true,
-            onSelectRadio = onOpenRadio,
-            onSelectPodcasts = {},
-            onOpenSettings = onOpenSettings,
-            modifier = headerModifier,
-        ) {
-            HeaderCircleButton(
-                icon = R.drawable.ic_add_24dp,
-                contentDescription = stringResource(R.string.podcast_add_title),
-                onClick = onAddFeed,
-            )
-            if (podcasts.isEmpty() && folders.isEmpty()) {
-                Spacer(modifier = Modifier.weight(1f))
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AppHeaderSpec.ControlGap),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    FolderChipRow(
-                        folders = folders,
-                        selectedFilter = folderFilter,
-                        counts = folderCounts,
-                        accentColor = MaterialTheme.colorScheme.primary,
-                        allLabel = stringResource(R.string.folder_all_podcasts),
-                        onSelectFilter = onFolderFilterChange,
-                        onCreateFolder = { showCreateFolder = true },
-                        onFolderLongPress = { folderToEdit = it },
+        Column(modifier = headerModifier) {
+            AppHeader(
+                podcastsSelected = true,
+                onSelectRadio = onOpenRadio,
+                onSelectPodcasts = {},
+                onOpenSettings = onOpenSettings,
+            ) {
+                HeaderCircleButton(
+                    icon = R.drawable.ic_add_24dp,
+                    contentDescription = stringResource(R.string.podcast_add_title),
+                    onClick = onAddFeed,
+                )
+                if (podcasts.isEmpty() && folders.isEmpty()) {
+                    Spacer(modifier = Modifier.weight(1f))
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppHeaderSpec.ControlGap),
                         modifier = Modifier.weight(1f),
-                    )
-                    HeaderCircleButton(
-                        icon = R.drawable.ic_folder_24dp,
-                        contentDescription = stringResource(R.string.folders_title),
-                        onClick = { showFolderManager = true },
-                    )
+                    ) {
+                        FolderChipRow(
+                            folders = folders,
+                            selectedFilter = folderFilter,
+                            counts = folderCounts,
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            allLabel = stringResource(R.string.folder_all_podcasts),
+                            onSelectFilter = onFolderFilterChange,
+                            onCreateFolder = { showCreateFolder = true },
+                            onFolderLongPress = { folderToEdit = it },
+                            modifier = Modifier.weight(1f),
+                        )
+                        HeaderCircleButton(
+                            icon = R.drawable.ic_folder_24dp,
+                            contentDescription = stringResource(R.string.folders_title),
+                            onClick = { showFolderManager = true },
+                        )
+                    }
                 }
+            }
+            // Only worth showing once there is something to search through, exactly as the
+            // station list decides it. The header already leaves AppHeaderSpec.BottomGap
+            // below itself; this adds the smaller gap the search field wants over a card.
+            if (podcastSearchEnabled && podcasts.isNotEmpty()) {
+                ListSearchField(
+                    query = query,
+                    onQueryChange = onQueryChange,
+                    hint = stringResource(R.string.podcasts_search_hint),
+                    clearDescription = stringResource(R.string.podcasts_search_clear),
+                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                )
             }
         }
     }
@@ -234,7 +260,11 @@ fun PodcastLibraryScreen(
             if (visiblePodcasts.isEmpty()) {
                 item(key = "empty-folder") {
                     Text(
-                        text = stringResource(R.string.podcast_empty_folder_message),
+                        text = if (searchTerm.isNotEmpty()) {
+                            stringResource(R.string.podcasts_search_no_results, searchTerm)
+                        } else {
+                            stringResource(R.string.podcast_empty_folder_message)
+                        },
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,

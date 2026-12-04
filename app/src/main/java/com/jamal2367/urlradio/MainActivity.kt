@@ -115,6 +115,7 @@ class MainActivity : ComponentActivity() {
             }
         }
     private var stationSearchEnabled by mutableStateOf(PreferencesHelper.loadStationSearchEnabled())
+    private var podcastSearchEnabled by mutableStateOf(PreferencesHelper.loadPodcastListSearchEnabled())
 
     private var imageTargetStationUuid: String = ""
     private var stationsViewModelRef: StationsViewModel? = null
@@ -418,6 +419,7 @@ class MainActivity : ComponentActivity() {
                     recordingFormat = recordingFormat,
                     recordingBitrate = recordingBitrate,
                     stationSearchEnabled = stationSearchEnabled,
+                    podcastSearchEnabled = podcastSearchEnabled,
                     podcastLibrary = podcastLibrary,
                     podcastProgress = podcastProgress,
                     refreshingPodcasts = refreshingPodcasts,
@@ -533,6 +535,10 @@ class MainActivity : ComponentActivity() {
                         onStationSearchChanged = {
                             stationSearchEnabled = it
                             PreferencesHelper.saveStationSearchEnabled(it)
+                        },
+                        onPodcastSearchChanged = {
+                            podcastSearchEnabled = it
+                            PreferencesHelper.savePodcastListSearchEnabled(it)
                         },
                         onRecordingBitrateChanged = {
                             recordingBitrate = it

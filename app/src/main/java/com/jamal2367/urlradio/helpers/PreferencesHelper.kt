@@ -323,6 +323,20 @@ object PreferencesHelper {
     }
 
 
+    /* Saves value of the option: Search In Podcast List */
+    fun savePodcastListSearchEnabled(enabled: Boolean) {
+        sharedPreferences.edit {
+            putBoolean(Keys.PREF_PODCAST_LIST_SEARCH_ENABLED, enabled)
+        }
+    }
+
+
+    /* Loads value of the option: Search In Podcast List - off unless switched on */
+    fun loadPodcastListSearchEnabled(): Boolean {
+        return sharedPreferences.getBoolean(Keys.PREF_PODCAST_LIST_SEARCH_ENABLED, false)
+    }
+
+
     /* Saves value of the option: Recording Format */
     fun saveRecordingFormat(format: RecordingFormat) {
         sharedPreferences.edit {

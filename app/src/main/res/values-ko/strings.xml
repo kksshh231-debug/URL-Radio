@@ -161,6 +161,9 @@
     <string name="stations_search_hint">방송국 검색</string>
     <string name="stations_search_clear">검색 지우기</string>
     <string name="stations_search_no_results">‘%1$s’와(과) 일치하는 방송국이 없습니다.</string>
+    <string name="podcasts_search_hint">팟캐스트 검색</string>
+    <string name="podcasts_search_clear">검색 지우기</string>
+    <string name="podcasts_search_no_results">‘%1$s’와(과) 일치하는 팟캐스트가 없습니다.</string>
     <string name="widget_description">방송국, 현재 곡, 재생/정지</string>
     <string name="widget_nothing_playing">일시정지됨</string>
     <string name="widget_no_station">아직 방송국이 없음 – 앱에서 추가</string>
@@ -168,6 +171,9 @@
     <string name="pref_station_search_title">방송국 목록 검색</string>
     <string name="pref_station_search_summary_enabled">방송국 목록 위의 검색창이 이름과 태그로 필터링합니다.</string>
     <string name="pref_station_search_summary_disabled">방송국 목록 위에 검색창이 없습니다.</string>
+    <string name="pref_podcast_list_search_title">팟캐스트 목록 검색</string>
+    <string name="pref_podcast_list_search_summary_enabled">팟캐스트 목록 위의 검색창이 이름과 진행자로 필터링합니다.</string>
+    <string name="pref_podcast_list_search_summary_disabled">팟캐스트 목록 위에 검색창이 없습니다.</string>
     <plurals name="dialog_station_picker_clicks">
         <item quantity="other">클릭 %1$s회 (24시간)</item>
     </plurals>

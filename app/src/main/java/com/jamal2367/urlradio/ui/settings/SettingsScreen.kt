@@ -78,6 +78,7 @@ data class SettingsCallbacks(
     val onRecordingFormatChanged: (RecordingFormat) -> Unit,
     val onRecordingBitrateChanged: (Int) -> Unit,
     val onStationSearchChanged: (Boolean) -> Unit,
+    val onPodcastSearchChanged: (Boolean) -> Unit,
     val onEditStationsChanged: (Boolean) -> Unit,
     val onEditStreamUrisChanged: (Boolean) -> Unit,
     val onOpenUrl: (String) -> Unit,
@@ -93,6 +94,7 @@ fun SettingsScreen(
     recordingFormat: RecordingFormat,
     recordingBitrate: Int,
     stationSearchEnabled: Boolean,
+    podcastSearchEnabled: Boolean,
     editStations: Boolean,
     editStreamUris: Boolean,
     callbacks: SettingsCallbacks,
@@ -147,6 +149,19 @@ fun SettingsScreen(
                     icon = R.drawable.ic_search_24dp,
                     checked = stationSearchEnabled,
                     onCheckedChange = callbacks.onStationSearchChanged,
+                )
+                // The same switch for the podcast list, right under the station one: both
+                // lists put a search field above their entries, and both settings say so the
+                // same way.
+                SettingsSwitchRow(
+                    title = stringResource(R.string.pref_podcast_list_search_title),
+                    summary = stringResource(
+                        if (podcastSearchEnabled) R.string.pref_podcast_list_search_summary_enabled
+                        else R.string.pref_podcast_list_search_summary_disabled
+                    ),
+                    icon = R.drawable.ic_podcast_24dp,
+                    checked = podcastSearchEnabled,
+                    onCheckedChange = callbacks.onPodcastSearchChanged,
                 )
             }
         }

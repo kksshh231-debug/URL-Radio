@@ -194,6 +194,9 @@
     <string name="stations_search_hint">Search your stations</string>
     <string name="stations_search_clear">Clear search</string>
     <string name="stations_search_no_results">No station matches “%1$s”.</string>
+    <string name="podcasts_search_hint">Search your podcasts</string>
+    <string name="podcasts_search_clear">Clear search</string>
+    <string name="podcasts_search_no_results">No podcast matches “%1$s”.</string>
     <string name="widget_description">Station, current title and play / stop</string>
     <string name="widget_nothing_playing">Not playing</string>
     <string name="widget_no_station">Add a station in the app</string>
@@ -201,6 +204,9 @@
     <string name="pref_station_search_title">Search In Station List</string>
     <string name="pref_station_search_summary_enabled">A search field above your stations filters them by name and tag.</string>
     <string name="pref_station_search_summary_disabled">No search field above your stations.</string>
+    <string name="pref_podcast_list_search_title">Search In Podcast List</string>
+    <string name="pref_podcast_list_search_summary_enabled">A search field above your podcasts filters them by name and author.</string>
+    <string name="pref_podcast_list_search_summary_disabled">No search field above your podcasts.</string>
     <plurals name="stations_added">
         <item quantity="one">%1$d station added</item>
         <item quantity="other">%1$d stations added</item>

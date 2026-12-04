@@ -36,8 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -51,8 +49,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.TopAppBarDefaults
@@ -74,11 +70,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -143,6 +137,8 @@ data class AppState(
     val recordingFormat: RecordingFormat,
     val recordingBitrate: Int,
     val stationSearchEnabled: Boolean,
+    /** The setting that puts a search field above the podcast list, as the station one does. */
+    val podcastSearchEnabled: Boolean,
     val podcastLibrary: PodcastLibrary,
     val podcastProgress: Map<String, EpisodeProgress>,
     val refreshingPodcasts: Set<String>,
@@ -232,6 +228,8 @@ fun UrlRadioApp(
     var showAddPodcast by rememberSaveable { mutableStateOf(false) }
     // The search in the station list - held here for the same reason as selectedTab.
     var stationQuery by rememberSaveable { mutableStateOf("") }
+    // The same for the podcast list's search field.
+    var podcastQuery by rememberSaveable { mutableStateOf("") }
     // Which podcast is open, by uuid; empty means the list of subscriptions.
     var podcastUuid by rememberSaveable { mutableStateOf("") }
     var playerExpanded by remember { mutableStateOf(false) }
@@ -319,6 +317,7 @@ fun UrlRadioApp(
                 recordingFormat = state.recordingFormat,
                 recordingBitrate = state.recordingBitrate,
                 stationSearchEnabled = state.stationSearchEnabled,
+                podcastSearchEnabled = state.podcastSearchEnabled,
                 editStations = state.editStationsEnabled,
                 editStreamUris = state.editStreamUrisEnabled,
                 callbacks = actions.settings,
@@ -353,6 +352,8 @@ fun UrlRadioApp(
                         onClosePodcast = { podcastUuid = "" },
                         podcastFolder = podcastFolder,
                         onPodcastFolderChange = { podcastFolder = it },
+                        podcastQuery = podcastQuery,
+                        onPodcastQueryChange = { podcastQuery = it },
                         onAddPodcast = { showAddPodcast = true },
                         onOpenSettings = { screen = AppScreen.Settings },
                         onOpenPodcasts = { screen = AppScreen.Podcasts },
@@ -435,6 +436,8 @@ fun UrlRadioApp(
                         onClosePodcast = { podcastUuid = "" },
                         podcastFolder = podcastFolder,
                         onPodcastFolderChange = { podcastFolder = it },
+                        podcastQuery = podcastQuery,
+                        onPodcastQueryChange = { podcastQuery = it },
                         onAddPodcast = { showAddPodcast = true },
                         onOpenSettings = { screen = AppScreen.Settings },
                         onOpenPodcasts = { screen = AppScreen.Podcasts },
@@ -588,6 +591,8 @@ private fun ContentPane(
     onClosePodcast: () -> Unit,
     podcastFolder: String,
     onPodcastFolderChange: (String) -> Unit,
+    podcastQuery: String,
+    onPodcastQueryChange: (String) -> Unit,
     onAddPodcast: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPodcasts: () -> Unit,
@@ -646,6 +651,9 @@ private fun ContentPane(
             folders = state.podcastLibrary.folders,
             folderFilter = podcastFolder,
             onFolderFilterChange = onPodcastFolderChange,
+            podcastSearchEnabled = state.podcastSearchEnabled,
+            query = podcastQuery,
+            onQueryChange = onPodcastQueryChange,
             progress = state.podcastProgress,
             refreshing = state.refreshingPodcasts,
             importProgress = state.podcastImportProgress,
@@ -775,9 +783,11 @@ private fun StationsPane(
             }
             // Only worth showing once there is something to search through.
             if (state.stationSearchEnabled && !state.showOnboarding && state.stations.size > 1) {
-                StationSearchField(
+                ListSearchField(
                     query = query,
                     onQueryChange = onQueryChange,
+                    hint = stringResource(R.string.stations_search_hint),
+                    clearDescription = stringResource(R.string.stations_search_clear),
                     // The header already leaves AppHeaderSpec.BottomGap below itself; this
                     // adds the smaller gap the search field wants over a list card.
                     modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
@@ -984,49 +994,6 @@ private fun matchesSearch(name: String, term: String): Boolean {
 /* Lowercase and without accents, so "Ö1" is found by "o1" and "Café" by "cafe". */
 private fun normalizeForSearch(text: String): String =
     Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
-
-/* The search field above the station list, in the same pill shape as the tab bar. */
-@Composable
-private fun StationSearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val keyboard = LocalSoftwareKeyboardController.current
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 4.dp,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        TextField(
-            value = query,
-            onValueChange = onQueryChange,
-            placeholder = { Text(stringResource(R.string.stations_search_hint)) },
-            leadingIcon = { Icon(painterResource(R.drawable.ic_search_24dp), contentDescription = null) },
-            trailingIcon = if (query.isNotEmpty()) {
-                {
-                    IconButton(onClick = { onQueryChange("") }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_clear_24dp),
-                            contentDescription = stringResource(R.string.stations_search_clear),
-                        )
-                    }
-                }
-            } else null,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
