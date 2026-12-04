@@ -871,6 +871,21 @@ class PlayerService : MediaLibraryService() {
 
 
     /*
+     * Reads the collection from storage right now, on the caller's thread.
+     *
+     * What the station list asks for at the end of a restore: the collection on disk is the one
+     * the user picked, and the next station tapped has to be looked up in it. The file is a few
+     * hundred kilobytes and this runs once per restore, so the plain read is the right trade -
+     * a coroutine would let the tap that follows win the race.
+     */
+    private fun reloadCollectionFromStorage() {
+        collection = FileHelper.readCollection(this)
+        updateWidgets()
+        Log.v(tag, "Collection reloaded on request. Size = ${collection.stations.size}")
+    }
+
+
+    /*
      * Custom MediaSession Callback that handles player commands
      */
     private inner class CustomMediaLibrarySessionCallback : MediaLibrarySession.Callback {
@@ -881,42 +896,61 @@ class PlayerService : MediaLibraryService() {
             mediaItems: MutableList<MediaItem>
         ): ListenableFuture<List<MediaItem>> {
             val updatedMediaItems: List<MediaItem> =
-                mediaItems.map { mediaItem ->
-                    val query: String? = mediaItem.requestMetadata.searchQuery
-                    if (query == null) {
-                        chip = mediaItem.mediaId.substringBefore("/", "").ifEmpty { null }
-                        CollectionHelper.getItem(this@PlayerService, collection, mediaItem.mediaId)
-                    } else {
-                        // Voice request: "play jazz" plays the first #jazz station, "play Lush"
-                        // the station whose name matches, "WFPK Louisville" the station sharing
-                        // the most words (a word one letter off counts, "Lsh" -> "Lush"),
-                        // otherwise the last played one.
-                        // Either way next/previous then runs through all stations.
-                        Log.v(tag, "Voice search: $query")
-                        chip = null
-                        val wordsOf = { s: String -> s.lowercase().split(Regex("[^\\p{L}\\d]+")).filter(String::isNotEmpty) }
-                        val said: List<String> = wordsOf(query)
-                        val words: List<String> = said - setOf("radio", "fm", "am", "the", "station") // too common to pick a station
-                        val shared = { s: Station -> wordsOf(s.name).count { w -> words.any { it == w || it.length >= 3 && CollectionHelper.distance(it, w) <= it.length / 6 + 1 } } }
-                        val voiceTag: String? = collection.stations.flatMap { CollectionHelper.getTags(it.name) }.firstOrNull { it.drop(1) in said }
-                        val q: String = query.filter(Char::isLetterOrDigit)
-                        (voiceTag?.let { CollectionHelper.getStations(collection, it).firstOrNull() } ?: collection.stations.firstOrNull {
-                            val name: String = it.name.filter(Char::isLetterOrDigit)
-                            q.isNotEmpty() && name.isNotEmpty() && (q.contains(name, true) || name.contains(q, true))
-                        } ?: collection.stations.maxByOrNull(shared)?.takeIf { shared(it) > 0 })
-                            ?.let { CollectionHelper.buildMediaItem(this@PlayerService, it) }
-                            ?: CollectionHelper.getRecent(this@PlayerService, collection)
-                    }
-                }
+                mediaItems.map { mediaItem -> resolveMediaItem(mediaItem) }
             return Futures.immediateFuture(updatedMediaItems)
+        }
 
 
-//            val updatedMediaItems = mediaItems.map { mediaItem ->
-//                mediaItem.buildUpon().apply {
-//                    setUri(mediaItem.requestMetadata.mediaUri)
-//                }.build()
-//            }
-//            return Futures.immediateFuture(updatedMediaItems)
+        /*
+         * The item the player is asked to play, from the media id a controller sent.
+         *
+         * The station is looked up in the collection this service holds, and - when it is not
+         * there - in the file on storage, read once at that moment. A backup restored a minute
+         * ago is exactly the case: what the tap names is the restored station, and a collection
+         * copy that has not caught up yet must not turn that into a different station or into
+         * nothing at all. Playing the item as the caller built it is the last resort, and it is
+         * a working one: the app's own screen builds its items from the same collection, stream
+         * address and all.
+         */
+        private fun resolveMediaItem(mediaItem: MediaItem): MediaItem {
+            val query: String? = mediaItem.requestMetadata.searchQuery
+            if (query == null) {
+                chip = mediaItem.mediaId.substringBefore("/", "").ifEmpty { null }
+                CollectionHelper.findItem(this@PlayerService, collection, mediaItem.mediaId)
+                    ?.let { return it }
+                // The collection on storage may be ahead of the copy in memory (a restored
+                // backup, a write from another part of the app). Read it once and look again.
+                val fromStorage: Collection = FileHelper.readCollection(this@PlayerService)
+                if (fromStorage.stations.isNotEmpty()) {
+                    collection = fromStorage
+                    CollectionHelper.findItem(this@PlayerService, collection, mediaItem.mediaId)
+                        ?.let { return it }
+                }
+                Log.w(
+                    tag,
+                    "Media id \"${mediaItem.mediaId}\" is not in the collection - playing the item as sent."
+                )
+                return mediaItem
+            }
+            // Voice request: "play jazz" plays the first #jazz station, "play Lush"
+            // the station whose name matches, "WFPK Louisville" the station sharing
+            // the most words (a word one letter off counts, "Lsh" -> "Lush"),
+            // otherwise the last played one.
+            // Either way next/previous then runs through all stations.
+            Log.v(tag, "Voice search: $query")
+            chip = null
+            val wordsOf = { s: String -> s.lowercase().split(Regex("[^\\p{L}\\d]+")).filter(String::isNotEmpty) }
+            val said: List<String> = wordsOf(query)
+            val words: List<String> = said - setOf("radio", "fm", "am", "the", "station") // too common to pick a station
+            val shared = { s: Station -> wordsOf(s.name).count { w -> words.any { it == w || it.length >= 3 && CollectionHelper.distance(it, w) <= it.length / 6 + 1 } } }
+            val voiceTag: String? = collection.stations.flatMap { CollectionHelper.getTags(it.name) }.firstOrNull { it.drop(1) in said }
+            val q: String = query.filter(Char::isLetterOrDigit)
+            return (voiceTag?.let { CollectionHelper.getStations(collection, it).firstOrNull() } ?: collection.stations.firstOrNull {
+                val name: String = it.name.filter(Char::isLetterOrDigit)
+                q.isNotEmpty() && name.isNotEmpty() && (q.contains(name, true) || name.contains(q, true))
+            } ?: collection.stations.maxByOrNull(shared)?.takeIf { shared(it) > 0 })
+                ?.let { CollectionHelper.buildMediaItem(this@PlayerService, it) }
+                ?: CollectionHelper.getRecent(this@PlayerService, collection)
         }
 
 
@@ -938,6 +972,7 @@ class PlayerService : MediaLibraryService() {
             builder.add(SessionCommand(Keys.CMD_STOP_RECORDING, Bundle.EMPTY))
             builder.add(SessionCommand(Keys.CMD_REQUEST_RECORDING_STATE, Bundle.EMPTY))
             builder.add(SessionCommand(Keys.CMD_RECORDING_UPDATED, Bundle.EMPTY))
+            builder.add(SessionCommand(Keys.CMD_RELOAD_COLLECTION, Bundle.EMPTY))
             // A radio has no queue: Android Auto and the system (whose commands the media
             // notification controller sets) get no GET_TIMELINE, so no queue button. The app's
             // own screen keeps it, since it needs the current station to show and pause it.
@@ -1017,6 +1052,12 @@ class PlayerService : MediaLibraryService() {
                 }
                 Keys.CMD_REQUEST_RECORDING_STATE -> {
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, recordingStateBundle()))
+                }
+                Keys.CMD_RELOAD_COLLECTION -> {
+                    // a restored backup has just rewritten the collection on storage: read it now
+                    // rather than rely on the announcement having been picked up
+                    reloadCollectionFromStorage()
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
                 Keys.CMD_PLAY_STREAM -> {
                     // plays a stream address that is not part of the collection - used by the

@@ -86,12 +86,49 @@ object CollectionHelper {
      * from the file stays null even where Kotlin declares a default - which is why the folder
      * list and every station's folder are repaired on the way in rather than trusted.
      * Folders a station points at but that no longer exist are dropped the same way.
+     *
+     * The rest of the repair is what a restored or hand-edited file needs to be playable at
+     * all: a station without a uuid cannot be found again by the media session that is asked to
+     * play it, and a station whose stream index points past its own list of addresses throws the
+     * moment its address is read. Both are put right here, once, instead of at every playback.
      */
     @Suppress("SENSELESS_COMPARISON")
     fun normalize(collection: Collection): Collection {
+        if (collection.stations == null) collection.stations = mutableListOf()
         if (collection.folders == null) collection.folders = mutableListOf()
+        if (collection.modificationDate == null) collection.modificationDate = Keys.DEFAULT_DATE
+        // a folder that lost its uuid is replaced by one of the same name: the uuid is a val,
+        // and the constructor is what hands a folder a fresh one
+        val repairedFolders: MutableList<Folder> = collection.folders.filterNotNull().map { folder ->
+            if (folder.uuid.isNullOrEmpty()) {
+                Folder(name = folder.name.orEmpty(), modificationDate = folder.modificationDate ?: java.util.Date())
+            } else {
+                folder
+            }
+        }.toMutableList()
+        collection.folders = repairedFolders
+        collection.folders.forEach { folder ->
+            if (folder.name == null) folder.name = String()
+            if (folder.modificationDate == null) folder.modificationDate = java.util.Date()
+        }
+        // the same for a station without a uuid: it is rebuilt under a new one, so that a media
+        // session asked to play it can find it again
+        val repairedStations: MutableList<Station> = collection.stations.filterNotNull().map { station ->
+            if (station.uuid.isNullOrEmpty()) station.withUuid(java.util.UUID.randomUUID().toString()) else station
+        }.toMutableList()
+        collection.stations = repairedStations
         collection.stations.forEach { station ->
             if (station.folderId == null) station.folderId = String()
+            if (station.name == null) station.name = String()
+            if (station.streamUris == null) station.streamUris = mutableListOf()
+            if (station.stream !in station.streamUris.indices) station.stream = 0
+            if (station.streamContent == null) station.streamContent = Keys.MIME_TYPE_UNSUPPORTED
+            if (station.image == null) station.image = String()
+            if (station.smallImage == null) station.smallImage = String()
+            if (station.remoteImageLocation == null) station.remoteImageLocation = String()
+            if (station.remoteStationLocation == null) station.remoteStationLocation = String()
+            if (station.modificationDate == null) station.modificationDate = Keys.DEFAULT_DATE
+            if (station.homepage == null) station.homepage = String()
         }
         val knownFolderIds: Set<String> = collection.folders.map { it.uuid }.toSet()
         collection.stations.forEach { station ->
@@ -437,6 +474,25 @@ object CollectionHelper {
     }
 
 
+    /*
+     * The station with this media id ("uuid", or "#tag/uuid" for one played from a tab), or
+     * null when the collection does not hold it.
+     *
+     * Playback asks with this rather than with getStation(): that one answers "the first
+     * station" for an uuid it does not know, which for a player means quietly playing someone
+     * else's station - or, on an empty collection, a station with no address at all, which is
+     * silence. A caller that needs to know whether the collection really holds the station has
+     * to get null back.
+     */
+    fun findStation(collection: Collection, stationUuid: String): Station? =
+        collection.stations.firstOrNull { it.uuid == stationUuid.substringAfter("/") }
+
+
+    /* The media item for this media id, or null when the collection does not hold it */
+    fun findItem(context: Context, collection: Collection, stationUuid: String): MediaItem? =
+        findStation(collection, stationUuid)?.let { buildMediaItem(context, it) }
+
+
     /* Get station from collection for given UUID */
     fun getStation(collection: Collection, stationUuid: String): Station {
         collection.stations.forEach { station ->
@@ -535,9 +591,9 @@ object CollectionHelper {
     }
 
 
-    /* Returns media item for given station id ("uuid" or "#tag/uuid") */
+    /* Returns media item for given station id ("uuid" or "#tag/uuid") - empty when unknown */
     fun getItem(context: Context, collection: Collection, stationUuid: String): MediaItem {
-        return buildMediaItem(context, getStation(collection, stationUuid.substringAfter("/")))
+        return findItem(context, collection, stationUuid) ?: buildMediaItem(context, Station())
     }
 
 
@@ -1059,17 +1115,26 @@ object CollectionHelper {
         // build MediaMetadata
         val mediaMetadata = MediaMetadata.Builder().apply {
             // name without its hashtags; the tags show underneath
-            setArtist(station.name.replace(tagRegex, "").trim())
-            setAlbumTitle(getTags(station.name).joinToString("  ").ifEmpty { null })
+            setArtist(station.name.orEmpty().replace(tagRegex, "").trim())
+            setAlbumTitle(getTags(station.name.orEmpty()).joinToString("  ").ifEmpty { null })
             //setTitle(station.name)
-            /* check for "file://" prevents a crash when an old backup was restored */
-            if (station.image.isNotEmpty() && station.image.startsWith("file://")) {
-                //setArtworkUri(station.image.toUri())
-                setArtworkData(station.image.toUri().toFile().readBytes(), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+            /*
+             * A station's own logo, when it has one on disk. Read leniently: a logo the file
+             * points at but that is gone (a station restored from a backup made without the
+             * images, a gallery picture the user deleted) used to throw right here - in the
+             * player service that ended the media session request without a word, which is
+             * silence with no message; in the list it would have crashed the app. The default
+             * logo costs nothing and plays.
+             */
+            val artwork: ByteArray? = if (station.image.isNotEmpty() && station.image.startsWith("file://")) {
+                runCatching { station.image.toUri().toFile().readBytes() }.getOrNull()
             } else {
-                //setArtworkUri(Uri.parse(Keys.LOCATION_RESOURCES + R.raw.ic_default_station_image))
-                setArtworkData(ImageHelper.getStationImageAsByteArray(context), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+                null
             }
+            setArtworkData(
+                artwork ?: ImageHelper.getStationImageAsByteArray(context),
+                MediaMetadata.PICTURE_TYPE_FRONT_COVER
+            )
             setIsBrowsable(false)
             setIsPlayable(true)
         }.build()

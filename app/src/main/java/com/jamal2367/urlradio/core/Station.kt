@@ -72,13 +72,11 @@ data class Station(
     }
 
 
-    /* Getter for currently selected stream */
+    /* Getter for currently selected stream - empty when the station has no address at all */
+    @Suppress("SENSELESS_COMPARISON")
     fun getStreamUri(): String {
-        return if (streamUris.isNotEmpty()) {
-            streamUris[stream]
-        } else {
-            String()
-        }
+        if (streamUris == null) return String()
+        return streamUris.getOrNull(stream) ?: String()
     }
 
 
@@ -114,4 +112,38 @@ data class Station(
             codec = codec
         )
     }
+
+
+    /*
+     * This station under another uuid, every other field carried over as it is.
+     *
+     * What a station read from a file that lost its uuid needs: the uuid cannot be set on the
+     * object afterwards (it is what identifies the station, and stays fixed), and a station
+     * without one cannot be found again by the media session that is asked to play it. Fields
+     * a broken file left null become what the constructor would have given them.
+     */
+    @Suppress("SENSELESS_COMPARISON")
+    fun withUuid(newUuid: String): Station = Station(
+        uuid = newUuid,
+        starred = starred,
+        folderId = folderId ?: String(),
+        name = name ?: String(),
+        nameManuallySet = nameManuallySet,
+        streamUris = streamUris ?: mutableListOf(),
+        stream = stream,
+        streamContent = streamContent ?: Keys.MIME_TYPE_UNSUPPORTED,
+        homepage = homepage ?: String(),
+        image = image ?: String(),
+        smallImage = smallImage ?: String(),
+        imageColor = imageColor,
+        imageManuallySet = imageManuallySet,
+        remoteImageLocation = remoteImageLocation ?: String(),
+        remoteStationLocation = remoteStationLocation ?: String(),
+        modificationDate = modificationDate ?: Keys.DEFAULT_DATE,
+        isPlaying = isPlaying,
+        radioBrowserStationUuid = radioBrowserStationUuid ?: String(),
+        radioBrowserChangeUuid = radioBrowserChangeUuid ?: String(),
+        bitrate = bitrate,
+        codec = codec ?: String()
+    )
 }

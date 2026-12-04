@@ -142,6 +142,7 @@
     <!-- Snackbars -->
     <string name="snackbar_failed_picking_media">Image selection failed.</string>
     <string name="snackbar_backed_up">has been successfully backed up.</string>
+    <string name="snackbar_backup_failed">The backup could not be written. Please choose another file.</string>
     <string name="snackbar_connection_failed">The connection could not be established or restored.</string>
     <string name="snackbar_copied_to_clipboard">Copied to clipboard.</string>
     <string name="snackbar_error_download_error">Download error</string>
@@ -150,6 +151,7 @@
     <string name="snackbar_playlist_import_running">Reading playlist…</string>
     <string name="snackbar_preview_playback_failed">Preview playback not possible.</string>
     <string name="snackbar_restored">Stations has been successfully restored.</string>
+    <string name="snackbar_restore_failed">The backup could not be restored. Please check that the file is a URL Radio backup.</string>
     <string name="snackbar_save_m3u">Saving radio stations as M3U…</string>
     <string name="snackbar_save_pls">Saving radio stations as PLS…</string>
     <string name="snackbar_shortcut_created">Shortcut created.</string>

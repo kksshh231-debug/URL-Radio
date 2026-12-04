@@ -23,8 +23,6 @@ import android.provider.OpenableColumns
 import android.util.Log
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
-import com.google.gson.Gson
-import com.google.gson.GsonBuilder
 import com.jamal2367.urlradio.Keys
 import com.jamal2367.urlradio.core.Collection
 import com.jamal2367.urlradio.core.Station
@@ -162,10 +160,9 @@ object FileHelper {
         // station is deleted, or when the caller emptied the collection on purpose
         if (collectionSize > 0 || allowEmpty || PreferencesHelper.loadCollectionSize() == 1) {
             // convert to JSON
-            val gson: Gson = getCustomGson()
             var json = String()
             try {
-                json = gson.toJson(collection)
+                json = CollectionJson.toJson(collection)
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -229,18 +226,15 @@ object FileHelper {
         Log.v(tag, "Reading collection - Thread: ${Thread.currentThread().name}")
         // get JSON from text file
         val json: String = readTextFileFromFile(context)
-        var collection = Collection()
-        if (json.isNotBlank()) {
-            // convert JSON and return as collection
-            try {
-                collection = getCustomGson().fromJson(json, collection::class.java)
-            } catch (e: Exception) {
-                Log.e(tag, "Error Reading collection.\nContent: $json")
-                e.printStackTrace()
-            }
+        if (json.isBlank()) return Collection().also { it.modificationDate = Keys.DEFAULT_DATE }
+        val collection: Collection? = CollectionJson.fromJson(json)
+        if (collection == null) {
+            Log.e(tag, "Error Reading collection.\nContent: $json")
+            // dated at the beginning of time, so that any change announced afterwards counts
+            // as newer than a collection that could not even be read
+            return Collection().also { it.modificationDate = Keys.DEFAULT_DATE }
         }
-        // fields an older collection file does not carry (folders, folder membership)
-        return CollectionHelper.normalize(collection)
+        return collection
     }
 
 
@@ -394,15 +388,6 @@ object FileHelper {
             }
         }
         return success
-    }
-
-
-    /*  Creates a Gson object */
-    private fun getCustomGson(): Gson {
-        val gsonBuilder = GsonBuilder()
-        gsonBuilder.setDateFormat("M/d/yy hh:mm a")
-        gsonBuilder.excludeFieldsWithoutExposeAnnotation()
-        return gsonBuilder.create()
     }
 
 

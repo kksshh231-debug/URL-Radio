@@ -402,6 +402,15 @@ class PlaybackConnection(
         controller.sendCustomCommand(SessionCommand(Keys.CMD_PLAY_STREAM, Bundle.EMPTY), args)
     }
 
+    /*
+     * Tells the player service to read the collection from storage again - what a restored
+     * backup ends with. Tapping a station straight afterwards must not meet the collection the
+     * service held before the restore.
+     */
+    fun reloadCollection() {
+        controller?.sendCustomCommand(SessionCommand(Keys.CMD_RELOAD_COLLECTION, Bundle.EMPTY), Bundle.EMPTY)
+    }
+
     fun startSleepTimer(durationMillis: Long) {
         val controller = this.controller ?: return
         val args = Bundle().apply { putLong(Keys.SLEEP_TIMER_DURATION, durationMillis) }

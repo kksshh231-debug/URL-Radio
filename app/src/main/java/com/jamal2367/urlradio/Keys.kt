@@ -80,6 +80,10 @@ object Keys {
     // broadcast from PlayerService to every connected controller - carries the EXTRA_RECORDING_* values
     const val CMD_RECORDING_UPDATED: String = "RECORDING_UPDATED"
 
+    // the app's own screen asks the service to read the collection from storage again - what a
+    // restored backup ends with, so that playing a station right afterwards meets the restored one
+    const val CMD_RELOAD_COLLECTION: String = "RELOAD_COLLECTION"
+
     // preferences
     const val PREF_RADIO_BROWSER_API: String = "RADIO_BROWSER_API"
     const val PREF_ONE_TIME_HOUSEKEEPING_NECESSARY: String = "ONE_TIME_HOUSEKEEPING_NECESSARY_VERSIONCODE_95" // increment to current app version code to trigger housekeeping that runs only once

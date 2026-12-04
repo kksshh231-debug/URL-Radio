@@ -19,19 +19,13 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.util.Log
+import com.jamal2367.urlradio.Keys
 import com.jamal2367.urlradio.R
-import java.io.BufferedInputStream
-import java.io.BufferedOutputStream
+import com.jamal2367.urlradio.core.Collection
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.util.Calendar
-import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
-import java.util.zip.ZipOutputStream
+
 
 object BackupHelper {
 
@@ -40,142 +34,140 @@ object BackupHelper {
     private val tag: String = BackupHelper::class.java.simpleName
 
 
+    /* What a restore did, so the caller can say what happened rather than "restored, probably" */
+    data class RestoreReport(
+        /* files that landed in the app's folder */
+        val files: Int,
+        /* entries that could not be written */
+        val failed: Int,
+        /* the restored collection was read and taken over */
+        val collectionRestored: Boolean,
+        /* the backup's collection.json was not a collection - the old one was kept */
+        val collectionRejected: Boolean,
+    )
+
+
     /*
      * Compresses all files in the app's external files directory into destination zip file.
      *
      * Reports progress through [onMessage] instead of showing a Snack bar itself: a helper
      * has no business owning a View, and the Compose UI shows the message on its own
-     * SnackbarHost.
+     * SnackbarHost. The message comes after the packing, so it tells whether it worked.
      */
     fun backup(context: Context, destinationUri: Uri, onMessage: (String) -> Unit = {}) {
         val sourceFolder: File? = context.getExternalFilesDir("")
-        if (sourceFolder != null && sourceFolder.isDirectory) {
-            onMessage(
+        if (sourceFolder == null || !sourceFolder.isDirectory) {
+            Log.e(tag, "Unable to access External Storage.")
+            onMessage(context.getString(R.string.snackbar_backup_failed))
+            return
+        }
+        val resolver: ContentResolver = context.contentResolver
+        val written: Boolean = try {
+            val outputStream: OutputStream? = resolver.openOutputStream(destinationUri)
+            if (outputStream == null) {
+                false
+            } else {
+                outputStream.use { BackupArchive.pack(sourceFolder, it) }
+                true
+            }
+        } catch (e: Exception) {
+            Log.e(tag, "Unable to write the backup. $e")
+            false
+        }
+        onMessage(
+            if (written) {
                 "${FileHelper.getFileName(context, destinationUri)} " +
                     context.getString(R.string.snackbar_backed_up)
-            )
-            val resolver: ContentResolver = context.contentResolver
-            val outputStream: OutputStream? = resolver.openOutputStream(destinationUri)
-            ZipOutputStream(BufferedOutputStream(outputStream)).use { zipOutputStream ->
-                zipOutputStream.use {
-                    zipFolder(it, sourceFolder, "")
-                }
+            } else {
+                context.getString(R.string.snackbar_backup_failed)
             }
-        } else {
-            Log.e(tag, "Unable to access External Storage.")
-        }
+        )
     }
 
 
-    /* Extracts zip backup  file and restores files and folders - Credit: https://www.baeldung.com/java-compress-and-uncompress*/
-    fun restore(context: Context, sourceUri: Uri, onMessage: (String) -> Unit = {}) {
-        onMessage(context.getString(R.string.snackbar_restored))
-
+    /*
+     * Extracts a zip backup file and restores files and folders.
+     *
+     * Two things happen after the files are in place, and both are why a restored backup used
+     * to leave the radio unable to play anything:
+     *
+     * - The restored collection is read and saved again through CollectionHelper, so it carries
+     *   the app's own stamp for "this is the collection now" and every holder of the collection
+     *   (the station list, the player service) is told to read it. Announcing the file as it
+     *   came out of the backup announced the stamp from the day the backup was made, which is
+     *   older than the collection the app was holding - so the announcement was dropped as
+     *   "nothing new" and the player service kept its old copy.
+     * - A collection.json that does not parse is put back as it was, rather than leaving the app
+     *   with no stations at all.
+     */
+    fun restore(context: Context, sourceUri: Uri): RestoreReport? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // bypass "ZipException" for Android 14 or above applications when zip file names contain "." or start with "/"
             dalvik.system.ZipPathValidator.clearCallback()
         }
 
-        val resolver: ContentResolver = context.contentResolver
-        val sourceInputStream: InputStream? = resolver.openInputStream(sourceUri)
         val destinationFolder: File? = context.getExternalFilesDir("")
-        val buffer = ByteArray(1024)
-        val zipInputStream = ZipInputStream(sourceInputStream)
-        var zipEntry: ZipEntry? = zipInputStream.nextEntry
-
-        // iterate through ZipInputStream until last ZipEntry
-        while (zipEntry != null) {
-            try {
-                val newFile: File = getFile(destinationFolder!!, zipEntry)
-                when (zipEntry.isDirectory) {
-                    // CASE: Folder
-                    true -> {
-                        // create folder if zip entry is a folder
-                        if (!newFile.isDirectory && !newFile.mkdirs()) {
-                            Log.w(tag, "Failed to create directory $newFile")
-                        }
-                    }
-                    // CASE: File
-                    false -> {
-                        // create parent directory, if necessary
-                        val parent: File? = newFile.parentFile
-                        if (parent != null && !parent.isDirectory && !parent.mkdirs()) {
-                            Log.w(tag, "Failed to create directory $parent")
-                        }
-                        // write file content
-                        val fileOutputStream = FileOutputStream(newFile)
-                        var len: Int
-                        while (zipInputStream.read(buffer).also { len = it } > 0) {
-                            fileOutputStream.write(buffer, 0, len)
-                        }
-                        fileOutputStream.close()
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e(tag, "Unable to safely create file. $e")
-            }
-            // get next entry - zipEntry will be null, when zipInputStream has no more entries left
-            zipEntry = zipInputStream.nextEntry
+        if (destinationFolder == null) {
+            Log.e(tag, "Unable to access External Storage.")
+            return null
         }
-        zipInputStream.closeEntry()
-        zipInputStream.close()
+        val openedStream: InputStream? = try {
+            context.contentResolver.openInputStream(sourceUri)
+        } catch (e: Exception) {
+            Log.e(tag, "Unable to open the backup. $e")
+            null
+        }
+        if (openedStream == null) return null
+        val sourceInputStream: InputStream = openedStream
 
-        // notify CollectionViewModel that collection has changed
-        CollectionHelper.sendCollectionBroadcast(modificationDate = Calendar.getInstance().time)
-    }
+        val collectionFile: File = File(
+            context.getExternalFilesDir(Keys.FOLDER_COLLECTION),
+            Keys.COLLECTION_FILE
+        )
+        // the collection as it stands, kept in memory for the length of the restore: a backup
+        // that turns out to hold no usable collection must not cost the one that is there
+        val previousCollection: ByteArray? = if (collectionFile.exists()) {
+            runCatching { collectionFile.readBytes() }.getOrNull()
+        } else {
+            null
+        }
 
+        val report: BackupArchive.Report = sourceInputStream.use {
+            BackupArchive.unpack(destinationFolder, it)
+        }
+        Log.v(tag, "Restored ${report.files} files, ${report.failed} failed.")
 
-    /* Compresses folder into ZIP file - Credit: https://stackoverflow.com/a/52216574 */
-    private fun zipFolder(zipOutputStream: ZipOutputStream, source: File, parentDirPath: String) {
-        // source.listFiles() will return null, if source is not a directory
-        if (source.isDirectory) {
-            val data = ByteArray(2048)
-            // get all File objects in folder
-            for (file in source.listFiles()!!) {
-                // make sure that path does not start with a separator (/)
-                val path: String = if (parentDirPath.isEmpty()) file.name else parentDirPath + File.separator + file.name
-                when (file.isDirectory) {
-                    // CASE: Folder
-                    true -> {
-                        // call zipFolder recursively to add files within this folder
-                        zipFolder(zipOutputStream, file, path)
-                    }
-                    // CASE: File
-                    false -> {
-                        FileInputStream(file).use { fileInputStream ->
-                            BufferedInputStream(fileInputStream).use { bufferedInputStream ->
-                                val entry = ZipEntry(path)
-                                entry.time = file.lastModified()
-                                entry.size = file.length()
-                                zipOutputStream.putNextEntry(entry)
-                                while (true) {
-                                    val readBytes = bufferedInputStream.read(data)
-                                    if (readBytes == -1) {
-                                        break
-                                    }
-                                    zipOutputStream.write(data, 0, readBytes)
-                                }
-                            }
-                        }
-                    }
+        var collectionRestored = false
+        var collectionRejected = false
+        if (report.hasCollection) {
+            val text: String? = runCatching { collectionFile.readText() }.getOrNull()
+            val restored: Collection? = text?.let { CollectionJson.fromJson(it) }
+            if (restored == null) {
+                // not a collection: put the old file back exactly as it was
+                collectionRejected = true
+                if (previousCollection != null) {
+                    runCatching { collectionFile.writeBytes(previousCollection) }
+                        .onFailure { Log.e(tag, "Unable to put the previous collection back. $it") }
                 }
+                Log.e(tag, "The backup carries a collection.json that is not a collection.")
+            } else {
+                /*
+                 * Saved through the normal path: that stamps the file (and the preference that
+                 * mirrors it) with "now", writes it atomically, and announces the change with
+                 * that same stamp - which is what makes the station list and the player service
+                 * read the restored collection. An empty collection is allowed through: the
+                 * user picked this file, and a backup of an empty list restores an empty list.
+                 */
+                CollectionHelper.saveCollection(context, restored, async = false, allowEmpty = true)
+                collectionRestored = true
             }
         }
+
+        return RestoreReport(
+            files = report.files,
+            failed = report.failed,
+            collectionRestored = collectionRestored,
+            collectionRejected = collectionRejected,
+        )
     }
-
-
-    /* Normalize file path - protects against zip slip attack */
-    @Throws(IOException::class)
-    private fun getFile(destinationFolder: File, zipEntry: ZipEntry): File {
-        val destinationFile = File(destinationFolder, zipEntry.name)
-        val destinationFolderPath = destinationFolder.canonicalPath
-        val destinationFilePath = destinationFile.canonicalPath
-        // make sure that zipEntry path is in the destination folder
-        if (!destinationFilePath.startsWith(destinationFolderPath + File.separator)) {
-            throw IOException("ZIP entry is not within of the destination folder: " + zipEntry.name)
-        }
-        return destinationFile
-    }
-
-
 }

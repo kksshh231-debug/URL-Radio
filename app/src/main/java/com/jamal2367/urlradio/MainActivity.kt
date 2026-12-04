@@ -679,22 +679,17 @@ class MainActivity : ComponentActivity() {
                             message = stringResource(R.string.dialog_restore_collection_replace_existing),
                             confirmLabel = stringResource(R.string.dialog_yes_no_positive_button_default),
                             onConfirm = {
-                                BackupHelper.restore(this@MainActivity, uri) { message ->
-                                    UserMessages.notify(message)
-                                }
-                                // The restored podcasts.json sits under the app; read it back
-                                // so the subscriptions and their folders show up at once.
-                                podcastsViewModel.reload()
+                                // the dialog closes on its own after this, but the file is handed
+                                // over exactly once either way
+                                pendingRestoreUri = null
+                                restoreBackup(uri, podcastsViewModel)
                             },
                             onDismiss = { pendingRestoreUri = null },
                         )
                     } else {
                         LaunchedEffect(uri) {
-                            BackupHelper.restore(this@MainActivity, uri) { message ->
-                                UserMessages.notify(message)
-                            }
-                            podcastsViewModel.reload()
                             pendingRestoreUri = null
+                            restoreBackup(uri, podcastsViewModel)
                         }
                     }
                 }
@@ -706,6 +701,36 @@ class MainActivity : ComponentActivity() {
                         onDismiss = { errorDialog = null },
                     )
                 }
+            }
+        }
+    }
+
+    /*
+     * Unpacks a .zip backup and hands what it carried to the running app.
+     *
+     * Off the main thread: a backup carries every station image, and unpacking one on the UI
+     * thread froze the app for seconds right after the file was picked. Then the podcast list
+     * is read again (its subscriptions and folders are in the same file tree) and the player
+     * service is told to read the collection again - it is the one that resolves a station when
+     * one is tapped, and the station tapped next has to be looked up in the restored collection.
+     *
+     * `BackupHelper.restore` returns null when the picked file could not be opened at all, and
+     * says so in its report when the collection inside it was unusable.
+     */
+    private fun restoreBackup(uri: Uri, podcastsViewModel: PodcastsViewModel) {
+        lifecycleScope.launch {
+            val report = withContext(Dispatchers.IO) { BackupHelper.restore(this@MainActivity, uri) }
+            podcastsViewModel.reload()
+            playback.reloadCollection()
+            val message: String = when {
+                report == null -> getString(R.string.snackbar_restore_failed)
+                report.collectionRejected -> getString(R.string.snackbar_restore_failed)
+                report.files == 0 -> getString(R.string.snackbar_restore_failed)
+                else -> getString(R.string.snackbar_restored)
+            }
+            UserMessages.notify(message)
+            if (report != null && report.files > 0 && report.failed > 0) {
+                Log.w(tag, "Restored ${report.files} files, ${report.failed} entries could not be written.")
             }
         }
     }

@@ -115,6 +115,7 @@
     <string name="shortcut_last_station_short_label">마지막 방송국</string>
     <string name="snackbar_failed_picking_media">이미지를 선택하지 못했습니다.</string>
     <string name="snackbar_backed_up">저장이 완료되었습니다.</string>
+    <string name="snackbar_backup_failed">백업을 저장하지 못했습니다. 다른 파일을 선택해 주세요.</string>
     <string name="snackbar_connection_failed">연결을 설정하거나 복구하지 못했습니다.</string>
     <string name="snackbar_copied_to_clipboard">클립보드에 복사되었습니다.</string>
     <string name="snackbar_error_download_error">다운로드 오류</string>
@@ -123,6 +124,7 @@
     <string name="snackbar_playlist_import_running">재생목록을 읽는 중…</string>
     <string name="snackbar_preview_playback_failed">미리 듣기를 할 수 없습니다.</string>
     <string name="snackbar_restored">방송국이 복원되었습니다.</string>
+    <string name="snackbar_restore_failed">백업을 복원하지 못했습니다. URL Radio 백업 파일이 맞는지 확인해 주세요.</string>
     <string name="snackbar_save_m3u">방송국을 M3U로 저장하는 중…</string>
     <string name="snackbar_save_pls">방송국을 PLS로 저장하는 중…</string>
     <string name="snackbar_shortcut_created">바로가기가 생성되었습니다.</string>
