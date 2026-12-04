@@ -206,6 +206,15 @@
     <string name="player_sheet_h2_episode">에피소드</string>
     <string name="player_podcast_length">길이 %1$s</string>
     <string name="dialog_podcast_add_title">팟캐스트 추가</string>
+    <string name="dialog_podcast_search_message">피드 주소를 모르면 방송 이름으로 찾아보세요. 결과를 누르면 그 방송의 피드로 바로 구독합니다.</string>
+    <string name="dialog_podcast_search_hint">방송 이름으로 검색</string>
+    <string name="dialog_podcast_search_placeholder">컬투쇼, 경제, 비밀보장…</string>
+    <string name="dialog_podcast_search_button">검색</string>
+    <string name="dialog_podcast_search_no_results">‘%1$s’ 검색 결과가 없습니다.</string>
+    <string name="dialog_podcast_search_error">팟캐스트를 검색하지 못했습니다.</string>
+    <string name="dialog_podcast_search_subscribed">구독 중</string>
+    <string name="dialog_podcast_search_subscribe">%1$s 구독</string>
+    <string name="dialog_podcast_search_subscribe_failed">%1$s 을(를) 구독하지 못했습니다</string>
     <string name="dialog_podcast_add_message">팟캐스트 RSS 피드 주소를 넣어 주세요. 제목·커버·에피소드 목록을 주소에서 읽어 옵니다.</string>
     <string name="dialog_podcast_add_hint">피드 주소</string>
     <string name="dialog_podcast_add_button">구독</string>

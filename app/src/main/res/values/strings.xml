@@ -239,6 +239,15 @@
     <string name="player_sheet_h2_episode">Episode</string>
     <string name="player_podcast_length">Length %1$s</string>
     <string name="dialog_podcast_add_title">Add Podcast</string>
+    <string name="dialog_podcast_search_message">Don’t know the feed address? Search for the show by name and tap it - the app reads its feed from there.</string>
+    <string name="dialog_podcast_search_hint">Search by name</string>
+    <string name="dialog_podcast_search_placeholder">e.g. The Daily</string>
+    <string name="dialog_podcast_search_button">Search</string>
+    <string name="dialog_podcast_search_no_results">No podcast found for “%1$s”.</string>
+    <string name="dialog_podcast_search_error">The podcast search could not be run.</string>
+    <string name="dialog_podcast_search_subscribed">Subscribed</string>
+    <string name="dialog_podcast_search_subscribe">Subscribe to %1$s</string>
+    <string name="dialog_podcast_search_subscribe_failed">Could not subscribe to %1$s</string>
     <string name="dialog_podcast_add_message">Paste the address of the podcast’s RSS feed. The app reads its title, cover and episodes from it.</string>
     <string name="dialog_podcast_add_hint">Feed address</string>
     <string name="dialog_podcast_add_button">Subscribe</string>

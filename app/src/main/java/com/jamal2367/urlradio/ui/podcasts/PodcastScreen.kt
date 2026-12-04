@@ -70,6 +70,7 @@ import com.jamal2367.urlradio.podcast.EpisodeProgress
 import com.jamal2367.urlradio.podcast.Podcast
 import com.jamal2367.urlradio.podcast.PodcastEpisode
 import com.jamal2367.urlradio.podcast.PodcastProgressRules
+import com.jamal2367.urlradio.podcast.PodcastSearchClient
 import com.jamal2367.urlradio.ui.AppHeader
 import com.jamal2367.urlradio.ui.AppHeaderSpec
 import com.jamal2367.urlradio.ui.HeaderCircleButton
@@ -104,6 +105,7 @@ fun PodcastLibraryScreen(
     onRefreshAll: () -> Unit,
     onRemove: (Podcast) -> Unit,
     onSubmitFeed: suspend (String) -> FeedError?,
+    onSearchPodcasts: suspend (String) -> PodcastSearchOutcome,
     onImportOpml: () -> Unit,
     onOpenRadio: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -187,7 +189,11 @@ fun PodcastLibraryScreen(
 
     if (showAddFeed) {
         AddFeedDialog(
+            subscribedFeedUrls = remember(podcasts) {
+                podcasts.map { PodcastSearchClient.feedKey(it.feedUrl) }.toSet()
+            },
             onSubmit = onSubmitFeed,
+            onSearch = onSearchPodcasts,
             onImportOpml = onImportOpml,
             onDismiss = { showAddFeed = false },
         )

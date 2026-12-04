@@ -86,10 +86,13 @@ object PodcastFeedParser {
             childElements(channel, "image").firstOrNull()?.let { textOf(it, "url") }.orEmpty()
         }
 
-        val episodes: MutableList<PodcastEpisode> = mutableListOf()
-        childElements(channel, "item").take(MAX_EPISODES).forEach { item ->
-            episodeOf(item, channelImage)?.let { episodes.add(it) }
-        }
+        // The whole item list is read and sorted before the newest [MAX_EPISODES] are kept.
+        // Taking the first 500 first would cut the wrong end of a feed that lists its oldest
+        // episode first - XSFM's archive runs 2014 to 2026 that way, so the newest episodes
+        // were exactly the ones dropped.
+        val episodes: List<PodcastEpisode> = newestFirst(
+            childElements(channel, "item").mapNotNull { item -> episodeOf(item, channelImage) }
+        ).take(MAX_EPISODES)
 
         val previous: Map<String, PodcastEpisode> = existing?.episodes
             ?.associateBy { it.id }.orEmpty()

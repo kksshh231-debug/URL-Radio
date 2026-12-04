@@ -102,6 +102,7 @@ import com.jamal2367.urlradio.ui.podcasts.OpmlImportProgress
 import com.jamal2367.urlradio.ui.podcasts.PodcastDetailScreen
 import com.jamal2367.urlradio.ui.podcasts.PodcastLibraryScreen
 import com.jamal2367.urlradio.ui.podcasts.PodcastNowPlaying
+import com.jamal2367.urlradio.ui.podcasts.PodcastSearchOutcome
 import com.jamal2367.urlradio.ui.settings.SettingsCallbacks
 import com.jamal2367.urlradio.ui.settings.SettingsScreen
 import com.jamal2367.urlradio.ui.stations.StationListScreen
@@ -188,6 +189,8 @@ data class AppActions(
 data class PodcastActions(
     /** Answers null once the feed is subscribed, otherwise why it is not. */
     val onAddFeed: suspend (String) -> FeedError?,
+    /** Looks a name up in the podcast catalogue: the shows it knows, or why none came back. */
+    val onSearchPodcasts: suspend (String) -> PodcastSearchOutcome,
     val onRefresh: (String) -> Unit,
     val onRefreshAll: () -> Unit,
     val onRemove: (String) -> Unit,
@@ -610,6 +613,7 @@ private fun ContentPane(
             onRefreshAll = actions.podcasts.onRefreshAll,
             onRemove = { removed -> actions.podcasts.onRemove(removed.uuid) },
             onSubmitFeed = actions.podcasts.onAddFeed,
+            onSearchPodcasts = actions.podcasts.onSearchPodcasts,
             onImportOpml = actions.podcasts.onImportOpml,
             onOpenRadio = onOpenRadio,
             onOpenSettings = onOpenSettings,

@@ -191,6 +191,44 @@ class PodcastFeedParserTest {
     }
 
     @Test
+    fun aFeedThatListsItsOldestEpisodeFirstKeepsTheNewestOnes() {
+        // XSFM's 그것은 알기 싫다 (1,912 items) runs 2014 at the top to 2026 at the bottom.
+        // Cutting the first 500 before sorting kept 2014-2018 and lost every recent episode.
+        val items = StringBuilder()
+        val dateFormat = java.text.SimpleDateFormat(
+            "EEE, dd MMM yyyy HH:mm:ss Z",
+            java.util.Locale.ENGLISH,
+        )
+        val calendar = java.util.GregorianCalendar(java.util.TimeZone.getTimeZone("UTC")).apply {
+            set(2014, java.util.Calendar.JANUARY, 1, 10, 0, 0)
+        }
+        for (index in 1..600) {
+            items.append(
+                """
+                <item>
+                  <title>회차 $index</title>
+                  <pubDate>${dateFormat.format(calendar.time)}</pubDate>
+                  <guid>ep-$index</guid>
+                  <enclosure url="https://cdn.example.org/ep$index.mp3" type="audio/mpeg"/>
+                </item>
+                """.trimIndent()
+            )
+            calendar.add(java.util.Calendar.DAY_OF_MONTH, 7)
+        }
+        val feed = "<rss version=\"2.0\"><channel><title>긴 아카이브</title>$items</channel></rss>"
+
+        val podcast = PodcastFeedParser.parse(feed, feedUrl)
+
+        assertEquals(500, podcast.episodes.size)
+        // the newest item the feed lists comes first, and nothing recent was cut off
+        assertEquals("ep-600", podcast.episodes.first().id)
+        assertEquals("ep-101", podcast.episodes.last().id)
+        assertTrue(podcast.episodes.any { it.id == "ep-500" })
+        // oldest first in the feed, newest first in the list
+        assertTrue(podcast.episodes[0].publishedDate.time > podcast.episodes[1].publishedDate.time)
+    }
+
+    @Test
     fun brokenXmlIsReported() {
         val problem = assertThrows(PodcastFeedParser.FeedProblem::class.java) {
             PodcastFeedParser.parse("<html><body>not a feed", "https://example.org")

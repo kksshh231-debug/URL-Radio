@@ -28,6 +28,8 @@ import com.jamal2367.urlradio.podcast.PodcastFeedFetcher
 import com.jamal2367.urlradio.podcast.PodcastFeedParser
 import com.jamal2367.urlradio.podcast.PodcastLibrary
 import com.jamal2367.urlradio.podcast.PodcastProgressRepository
+import com.jamal2367.urlradio.podcast.PodcastSearchClient
+import com.jamal2367.urlradio.podcast.PodcastSearchResult
 import com.jamal2367.urlradio.podcast.PodcastStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -39,8 +41,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.ByteArrayOutputStream
-import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 /** Why a feed could not be subscribed. */
 enum class FeedProblem {
@@ -51,6 +55,15 @@ enum class FeedProblem {
 }
 
 data class FeedError(val problem: FeedProblem, val detail: String = String())
+
+/** What a podcast name search came back with: shows to subscribe to, or why there are none. */
+data class PodcastSearchOutcome(
+    val results: List<PodcastSearchResult> = emptyList(),
+    /** Empty on success; otherwise why the catalogue was not read. */
+    val error: String = String(),
+) {
+    val isSuccess: Boolean get() = error.isEmpty()
+}
 
 /** How far an OPML import has come, for the line above the subscription list. */
 data class OpmlImportProgress(
@@ -95,6 +108,11 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
     private val _notice = MutableStateFlow<PodcastNotice?>(null)
     val notice: StateFlow<PodcastNotice?> = _notice.asStateFlow()
 
+    /* One search at a time is plenty; a slow catalogue must not leave connections piling up. */
+    private val searchHttp: OkHttpClient = OkHttpClient.Builder()
+        .callTimeout(SEARCH_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .build()
+
     init {
         PodcastProgressRepository.ensureLoaded(getApplication())
         viewModelScope.launch {
@@ -107,6 +125,54 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
 
     fun consumeNotice() {
         _notice.value = null
+    }
+
+    override fun onCleared() {
+        // The search client owns its own connection pool and worker threads.
+        searchHttp.connectionPool.evictAll()
+        searchHttp.dispatcher.executorService.shutdown()
+        super.onCleared()
+    }
+
+    /* ---- podcast search ---- */
+
+    /**
+     * Looks [term] up in Apple's podcast catalogue and returns the shows it knows.
+     *
+     * The dialog keeps the results and what was done with them; this only answers, so a
+     * search that is abandoned when the dialog closes costs nothing to keep holding.
+     * Blocking on a worker thread - the caller gets the answer when it arrives.
+     */
+    suspend fun searchPodcasts(term: String): PodcastSearchOutcome {
+        val query: String = term.trim()
+        if (query.isEmpty()) return PodcastSearchOutcome()
+        return withContext(Dispatchers.IO) {
+            val request: Request = try {
+                Request.Builder()
+                    .url(PodcastSearchClient.searchUrl(query))
+                    .header("User-Agent", "URL-Radio/${com.jamal2367.urlradio.BuildConfig.VERSION_NAME}")
+                    .header("Accept", "application/json")
+                    .build()
+            } catch (e: Exception) {
+                return@withContext PodcastSearchOutcome(error = e.localizedMessage.orEmpty())
+            }
+            try {
+                searchHttp.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        return@withContext PodcastSearchOutcome(
+                            error = "HTTP ${response.code} ${response.message}".trim()
+                        )
+                    }
+                    val body: String = response.body.string()
+                    PodcastSearchOutcome(results = PodcastSearchClient.parse(body))
+                }
+            } catch (e: PodcastSearchClient.SearchProblem) {
+                PodcastSearchOutcome(error = e.localizedMessage ?: e.javaClass.simpleName)
+            } catch (e: Exception) {
+                Log.w(tag, "Podcast search for \"$query\" failed: $e")
+                PodcastSearchOutcome(error = e.localizedMessage ?: e.javaClass.simpleName)
+            }
+        }
     }
 
     /* ---- subscriptions ---- */
@@ -405,8 +471,7 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
     }
 
     /* The same subscription written two ways in two files is still one subscription. */
-    private fun feedKey(address: String): String =
-        address.trim().lowercase(Locale.ROOT).trimEnd('/')
+    private fun feedKey(address: String): String = PodcastSearchClient.feedKey(address)
 
     private companion object {
         /** Feeds read at once: enough to keep the network busy, few enough to stay polite. */
@@ -420,5 +485,8 @@ class PodcastsViewModel(application: Application) : AndroidViewModel(application
 
         /** An OPML list is a few kilobytes; anything past this is not one. */
         const val MAX_FILE_BYTES = 8 * 1024 * 1024
+
+        /** A search that has not answered in this long has failed as far as the dialog goes. */
+        const val SEARCH_TIMEOUT_SECONDS = 15L
     }
 }
