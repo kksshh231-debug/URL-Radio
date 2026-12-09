@@ -49,6 +49,8 @@ import com.jamal2367.urlradio.helpers.DownloadHelper
 import com.jamal2367.urlradio.helpers.FileHelper
 import com.jamal2367.urlradio.helpers.ImportHelper
 import com.jamal2367.urlradio.helpers.PreferencesHelper
+import com.jamal2367.urlradio.widget.RadioWidget
+import com.jamal2367.urlradio.widget.WidgetTheme
 import com.jamal2367.urlradio.helpers.ShortcutHelper
 import com.jamal2367.urlradio.helpers.UpdateCheckHelper
 import com.jamal2367.urlradio.helpers.UserMessages
@@ -254,6 +256,8 @@ class MainActivity : ComponentActivity() {
 
         var themeSelection by remember { mutableStateOf(PreferencesHelper.loadThemeSelection()) }
         var largeBuffer by remember { mutableStateOf(PreferencesHelper.loadLargeBufferSize()) }
+        // the home screen widget's own settings - changing one redraws the placed widget at once
+        var widgetSettings by remember { mutableStateOf(PreferencesHelper.loadWidgetSettings()) }
         var recordingFormat by remember { mutableStateOf(PreferencesHelper.loadRecordingFormat()) }
         var recordingBitrate by remember { mutableIntStateOf(PreferencesHelper.loadRecordingBitrate()) }
         var showFindDialog by remember { mutableStateOf(false) }
@@ -436,6 +440,11 @@ class MainActivity : ComponentActivity() {
                     podcastImportProgress = podcastImportProgress,
                     currentPodcast = playingPodcast?.first,
                     currentEpisode = playingPodcast?.second,
+                    widgetOpacity = widgetSettings.opacityPercent,
+                    widgetTheme = widgetSettings.theme.key,
+                    widgetShowPreviousNext = widgetSettings.showPreviousNext,
+                    widgetShowFavorite = widgetSettings.showFavorite,
+                    widgetShowSubtitle = widgetSettings.showSubtitle,
                 ),
                 actions = AppActions(
                     onTogglePlayback = { playback.togglePlayPause(it) },
@@ -483,6 +492,31 @@ class MainActivity : ComponentActivity() {
                         onThemeSelected = {
                             themeSelection = it
                             PreferencesHelper.saveThemeSelection(it)
+                        },
+                        onWidgetOpacityChanged = { percent ->
+                            widgetSettings = widgetSettings.copy(opacityPercent = percent)
+                            PreferencesHelper.saveWidgetOpacity(percent)
+                            RadioWidget.refresh(this)
+                        },
+                        onWidgetThemeChanged = { key ->
+                            widgetSettings = widgetSettings.copy(theme = WidgetTheme.fromKey(key))
+                            PreferencesHelper.saveWidgetTheme(key)
+                            RadioWidget.refresh(this)
+                        },
+                        onWidgetPreviousNextChanged = { shown ->
+                            widgetSettings = widgetSettings.copy(showPreviousNext = shown)
+                            PreferencesHelper.saveWidgetShowPreviousNext(shown)
+                            RadioWidget.refresh(this)
+                        },
+                        onWidgetFavoriteChanged = { shown ->
+                            widgetSettings = widgetSettings.copy(showFavorite = shown)
+                            PreferencesHelper.saveWidgetShowFavorite(shown)
+                            RadioWidget.refresh(this)
+                        },
+                        onWidgetSubtitleChanged = { shown ->
+                            widgetSettings = widgetSettings.copy(showSubtitle = shown)
+                            PreferencesHelper.saveWidgetShowSubtitle(shown)
+                            RadioWidget.refresh(this)
                         },
                         onUpdateStationImages = {
                             if (stationsViewModel.isConnectedToNetwork()) {

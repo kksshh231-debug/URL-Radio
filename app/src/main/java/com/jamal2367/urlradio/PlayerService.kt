@@ -74,7 +74,10 @@ import com.jamal2367.urlradio.helpers.FileHelper
 import com.jamal2367.urlradio.helpers.NowPlaying
 import com.jamal2367.urlradio.helpers.PreferencesHelper
 import com.jamal2367.urlradio.podcast.PodcastAudioAddress
+import com.jamal2367.urlradio.podcast.PodcastEpisode
+import com.jamal2367.urlradio.podcast.PodcastLibrary
 import com.jamal2367.urlradio.podcast.PodcastProgressRepository
+import com.jamal2367.urlradio.podcast.PodcastStore
 import com.jamal2367.urlradio.recording.StreamRecorder
 import com.jamal2367.urlradio.widget.requestTileUpdate
 import com.jamal2367.urlradio.widget.RadioTileState
@@ -90,6 +93,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 /*
@@ -194,8 +198,90 @@ class PlayerService : MediaLibraryService() {
                 togglePlayback()
                 return START_NOT_STICKY
             }
+            Keys.ACTION_WIDGET_PREVIOUS -> {
+                stepPlaying(forward = false)
+                return START_NOT_STICKY
+            }
+            Keys.ACTION_WIDGET_NEXT -> {
+                stepPlaying(forward = true)
+                return START_NOT_STICKY
+            }
+            Keys.ACTION_WIDGET_FAVORITE -> {
+                toggleWidgetFavorite()
+                return START_NOT_STICKY
+            }
         }
         return super.onStartCommand(intent, flags, startId)
+    }
+
+
+    /*
+     * The widget's previous / next: the neighbouring station, or the neighbouring episode of
+     * the podcast that is playing. Nothing loaded yet starts the station that played last.
+     */
+    private fun stepPlaying(forward: Boolean) {
+        val item: MediaItem? = player.currentMediaItem
+        if (item == null || player.playbackState == Player.STATE_IDLE) {
+            if (collection.stations.isEmpty()) return
+            player.setMediaItem(CollectionHelper.getRecent(this, collection))
+            player.prepare()
+            player.play()
+            return
+        }
+        if (isPodcastMediaId(item.mediaId)) {
+            stepPodcast(item, forward)
+            return
+        }
+        if (forward) player.seekToNext() else player.seekToPrevious()
+    }
+
+
+    /*
+     * A podcast episode has no neighbours in the collection; they are the feed's own, read from
+     * the library on a background thread (the file can hold hundreds of episodes). The episodes
+     * are stored newest first, so "next" is the older one below, "previous" the newer one above.
+     */
+    private fun stepPodcast(item: MediaItem, forward: Boolean) {
+        val episodeId: String = podcastEpisodeId(item)
+        if (episodeId.isEmpty()) return
+        serviceScope.launch {
+            val library: PodcastLibrary = withContext(Dispatchers.IO) { PodcastStore.readLibrary(this@PlayerService) }
+            val (podcast, episode) = library.findEpisode(episodeId) ?: return@launch
+            val index: Int = podcast.episodes.indexOfFirst { it.id == episode.id }
+            if (index == -1) return@launch
+            val neighbour: PodcastEpisode = podcast.episodes.getOrNull(if (forward) index + 1 else index - 1)
+                ?: return@launch
+            val startPosition: Long = PodcastProgressRepository.get(neighbour.id)
+                ?.takeUnless { it.completed }?.positionMs ?: 0L
+            val args = Bundle().apply {
+                putString(Keys.EXTRA_PODCAST_EPISODE_ID, neighbour.id)
+                putString(Keys.EXTRA_PODCAST_AUDIO_URL, neighbour.audioUrl)
+                putString(Keys.EXTRA_PODCAST_EPISODE_TITLE, neighbour.displayTitle())
+                putString(Keys.EXTRA_PODCAST_TITLE, podcast.title)
+                putString(Keys.EXTRA_PODCAST_IMAGE_URL, neighbour.displayImage(podcast.imageUrl))
+                putLong(Keys.EXTRA_PODCAST_START_POSITION, startPosition)
+            }
+            playPodcast(args)
+        }
+    }
+
+
+    /*
+     * The widget's heart: the playing station starred or unstarred in place. The collection is
+     * the file the whole app reads, so this writes it the way the list does, and the app's own
+     * screens pick the change up from the announcement that save makes.
+     */
+    private fun toggleWidgetFavorite() {
+        val stationUuid: String = player.currentMediaItem?.mediaId ?: PreferencesHelper.loadLastPlayedStationUuid()
+        if (stationUuid.isEmpty() || isPodcastMediaId(stationUuid)) return
+        val current = FileHelper.readCollection(this)
+        val station: Station = current.stations.firstOrNull { it.uuid == stationUuid } ?: return
+        station.starred = !station.starred
+        val updated = CollectionHelper.sortCollection(current)
+        // the service's own copy follows the file, so the next widget update shows the new heart
+        collection = updated
+        CollectionHelper.saveCollection(this, updated)
+        updateWidgets()
     }
 
 
@@ -231,7 +317,7 @@ class PlayerService : MediaLibraryService() {
             player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
         val title: String = if (podcast) item?.mediaMetadata?.title?.toString().orEmpty()
         else metadataHistory.lastOrNull().orEmpty()
-        RadioWidget.update(this, station, isActive, title)
+        RadioWidget.update(this, station, isActive, title, podcast)
         RadioTileState.update(
             isActive,
             if (podcast) item?.mediaMetadata?.artist?.toString().orEmpty()
@@ -246,8 +332,11 @@ class PlayerService : MediaLibraryService() {
     private fun podcastAsWidgetStation(item: MediaItem?): Station {
         val podcastTitle: String = item?.mediaMetadata?.artist?.toString().orEmpty()
             .ifEmpty { getString(R.string.tab_podcasts) }
-        return Station(name = podcastTitle)
-    }
+        // a widget has no Coil to draw a cover with: the artwork address is handed over as the
+        // station's image and the widget fetches it into its own cache (see WidgetImages.Cover)
+        val cover: String = item?.mediaMetadata?.artworkUri?.toString().orEmpty()
+        return Station(name = podcastTitle, smallImage = cover)
+}
 
 
     /* Overrides onTaskRemoved from Service */

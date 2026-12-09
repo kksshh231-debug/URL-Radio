@@ -35,12 +35,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,6 +63,9 @@ import com.jamal2367.urlradio.ui.StartupFolder
 import com.jamal2367.urlradio.ui.dialogs.ConfirmDialog
 import com.jamal2367.urlradio.ui.dialogs.WideDialogModifier
 import com.jamal2367.urlradio.ui.dialogs.WideDialogProperties
+import com.jamal2367.urlradio.widget.WidgetSettings
+import com.jamal2367.urlradio.widget.WidgetTheme
+import kotlin.math.roundToInt
 
 data class SettingsCallbacks(
     val onThemeSelected: (String) -> Unit,
@@ -88,6 +93,16 @@ data class SettingsCallbacks(
     val onRadioStartupFolderChanged: (String) -> Unit,
     /** The same for the podcast list. */
     val onPodcastStartupFolderChanged: (String) -> Unit,
+    /** The home screen widget's card opacity, 0..100, as the slider gives it. */
+    val onWidgetOpacityChanged: (Int) -> Unit,
+    /** The widget's colour theme, by WidgetTheme.key. */
+    val onWidgetThemeChanged: (String) -> Unit,
+    /** Whether the widget shows the previous / next buttons. */
+    val onWidgetPreviousNextChanged: (Boolean) -> Unit,
+    /** Whether the widget shows the favourite heart. */
+    val onWidgetFavoriteChanged: (Boolean) -> Unit,
+    /** Whether the widget shows the current title under the name. */
+    val onWidgetSubtitleChanged: (Boolean) -> Unit,
     val onEditStationsChanged: (Boolean) -> Unit,
     val onEditStreamUrisChanged: (Boolean) -> Unit,
     val onOpenUrl: (String) -> Unit,
@@ -109,6 +124,12 @@ fun SettingsScreen(
     radioFolders: List<Folder>,
     podcastStartupFolder: String,
     podcastFolders: List<Folder>,
+    /** The home screen widget's settings, as the widget itself reads them. */
+    widgetOpacity: Int,
+    widgetTheme: String,
+    widgetShowPreviousNext: Boolean,
+    widgetShowFavorite: Boolean,
+    widgetShowSubtitle: Boolean,
     editStations: Boolean,
     editStreamUris: Boolean,
     callbacks: SettingsCallbacks,
@@ -125,6 +146,7 @@ fun SettingsScreen(
     var showRemoveAllPodcastsDialog by remember { mutableStateOf(false) }
     var showRecordingFormatDialog by remember { mutableStateOf(false) }
     var showRecordingBitrateDialog by remember { mutableStateOf(false) }
+    var showWidgetThemeDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         contentPadding = contentPadding,
@@ -187,6 +209,54 @@ fun SettingsScreen(
         // you add or look up first, then the file that carries a whole list in or out, then
         // the one action that reaches every entry at once. The screens themselves are
         // symmetric too, so the settings say the same thing about both.
+        item { CategoryHeader(stringResource(R.string.pref_widget_title)) }
+        item {
+            SettingsGroup {
+                // The card's own opacity, on a slider: the one setting worth seeing while it
+                // is changed, so the widget behind the settings screen follows the finger.
+                WidgetOpacityRow(
+                    opacity = widgetOpacity,
+                    onOpacityChange = callbacks.onWidgetOpacityChanged,
+                )
+                SettingsRow(
+                    title = stringResource(R.string.pref_widget_theme_title),
+                    summary = widgetThemeLabel(widgetTheme),
+                    icon = R.drawable.ic_brush_24dp,
+                    onClick = { showWidgetThemeDialog = true },
+                )
+                SettingsSwitchRow(
+                    title = stringResource(R.string.pref_widget_previous_next_title),
+                    summary = stringResource(
+                        if (widgetShowPreviousNext) R.string.pref_widget_previous_next_summary_enabled
+                        else R.string.pref_widget_previous_next_summary_disabled
+                    ),
+                    icon = R.drawable.ic_chevron_left_24dp,
+                    checked = widgetShowPreviousNext,
+                    onCheckedChange = callbacks.onWidgetPreviousNextChanged,
+                )
+                SettingsSwitchRow(
+                    title = stringResource(R.string.pref_widget_favorite_title),
+                    summary = stringResource(
+                        if (widgetShowFavorite) R.string.pref_widget_favorite_summary_enabled
+                        else R.string.pref_widget_favorite_summary_disabled
+                    ),
+                    icon = R.drawable.ic_favorite_24dp,
+                    checked = widgetShowFavorite,
+                    onCheckedChange = callbacks.onWidgetFavoriteChanged,
+                )
+                SettingsSwitchRow(
+                    title = stringResource(R.string.pref_widget_subtitle_title),
+                    summary = stringResource(
+                        if (widgetShowSubtitle) R.string.pref_widget_subtitle_summary_enabled
+                        else R.string.pref_widget_subtitle_summary_disabled
+                    ),
+                    icon = R.drawable.ic_music_note_24dp,
+                    checked = widgetShowSubtitle,
+                    onCheckedChange = callbacks.onWidgetSubtitleChanged,
+                )
+            }
+        }
+
         item { CategoryHeader(stringResource(R.string.pref_section_radio_title)) }
         item {
             SettingsGroup {
@@ -434,6 +504,45 @@ fun SettingsScreen(
             current = themeSelection,
             onSelect = callbacks.onThemeSelected,
             onDismiss = { showThemeDialog = false },
+        )
+    }
+
+    if (showWidgetThemeDialog) {
+        ChoiceDialog(
+            title = stringResource(R.string.pref_widget_theme_title),
+            icon = R.drawable.ic_brush_24dp,
+            options = listOf(
+                ThemeOption(
+                    value = WidgetTheme.DARK.key,
+                    label = stringResource(R.string.pref_widget_theme_dark),
+                    summary = stringResource(R.string.pref_widget_theme_dark_summary),
+                    icon = R.drawable.ic_dark_mode_24dp,
+                ),
+                ThemeOption(
+                    value = WidgetTheme.LIGHT.key,
+                    label = stringResource(R.string.pref_widget_theme_light),
+                    summary = stringResource(R.string.pref_widget_theme_light_summary),
+                    icon = R.drawable.ic_light_mode_24dp,
+                ),
+                ThemeOption(
+                    value = WidgetTheme.BLACK.key,
+                    label = stringResource(R.string.pref_widget_theme_black),
+                    summary = stringResource(R.string.pref_widget_theme_black_summary),
+                    icon = R.drawable.ic_smartphone_24dp,
+                ),
+                ThemeOption(
+                    value = WidgetTheme.STATION.key,
+                    label = stringResource(R.string.pref_widget_theme_station),
+                    summary = stringResource(R.string.pref_widget_theme_station_summary),
+                    icon = R.drawable.ic_radio_24dp,
+                ),
+            ),
+            selected = WidgetTheme.fromKey(widgetTheme).key,
+            onSelect = { key ->
+                showWidgetThemeDialog = false
+                callbacks.onWidgetThemeChanged(key)
+            },
+            onDismiss = { showWidgetThemeDialog = false },
         )
     }
 
@@ -721,6 +830,82 @@ private fun recordingFormatLabel(format: RecordingFormat): String = stringResour
         RecordingFormat.AAC -> R.string.pref_recording_format_aac
         RecordingFormat.OPUS -> R.string.pref_recording_format_opus
         RecordingFormat.WAV -> R.string.pref_recording_format_wav
+    }
+)
+
+/*
+ * The widget card's opacity: a row like the others, with the slider under it rather than a
+ * dialog - the setting is a percentage, and the widget behind this screen shows the result as
+ * soon as the finger leaves the slider.
+ */
+@Composable
+private fun WidgetOpacityRow(opacity: Int, onOpacityChange: (Int) -> Unit) {
+    var value by remember(opacity) { mutableFloatStateOf(opacity.toFloat()) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_opacity_24dp),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier
+                        .padding(10.dp)
+                        .size(24.dp),
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.pref_widget_opacity_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(
+                        if (value.roundToInt() <= 0) R.string.pref_widget_opacity_summary_none
+                        else R.string.pref_widget_opacity_summary,
+                        value.roundToInt(),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = stringResource(R.string.pref_widget_opacity_value, value.roundToInt()),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Slider(
+            value = value,
+            onValueChange = { value = it },
+            // one write per lift of the finger: every step would redraw every placed widget
+            onValueChangeFinished = { onOpacityChange(value.roundToInt()) },
+            valueRange = WidgetSettings.MIN_OPACITY_PERCENT.toFloat()..WidgetSettings.MAX_OPACITY_PERCENT.toFloat(),
+            steps = OPACITY_STEPS,
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp),
+        )
+    }
+}
+
+/* Twenty intervals between 0 and 100 - the slider moves in fives */
+private const val OPACITY_STEPS = 19
+
+/* The name of the widget theme, as the settings row shows it. */
+@Composable
+private fun widgetThemeLabel(themeKey: String): String = stringResource(
+    when (WidgetTheme.fromKey(themeKey)) {
+        WidgetTheme.DARK -> R.string.pref_widget_theme_dark
+        WidgetTheme.LIGHT -> R.string.pref_widget_theme_light
+        WidgetTheme.BLACK -> R.string.pref_widget_theme_black
+        WidgetTheme.STATION -> R.string.pref_widget_theme_station
     }
 )
 

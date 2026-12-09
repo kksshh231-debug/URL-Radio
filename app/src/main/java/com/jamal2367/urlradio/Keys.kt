@@ -34,6 +34,10 @@ object Keys {
     const val ACTION_START: String = "com.jamal2367.urlradio.action.START"
     // sent to PlayerService by the widget / quick settings tile
     const val ACTION_TOGGLE_PLAYBACK: String = "com.jamal2367.urlradio.action.TOGGLE_PLAYBACK"
+    // sent to PlayerService by the home screen widget's own buttons
+    const val ACTION_WIDGET_PREVIOUS: String = "com.jamal2367.urlradio.action.WIDGET_PREVIOUS"
+    const val ACTION_WIDGET_NEXT: String = "com.jamal2367.urlradio.action.WIDGET_NEXT"
+    const val ACTION_WIDGET_FAVORITE: String = "com.jamal2367.urlradio.action.WIDGET_FAVORITE"
 
     // intent extras
     const val EXTRA_STATION_UUID: String = "STATION_UUID"
@@ -109,6 +113,12 @@ object Keys {
     // everything, "@favorites", or a folder uuid
     const val PREF_RADIO_STARTUP_FOLDER: String = "RADIO_STARTUP_FOLDER"
     const val PREF_PODCAST_STARTUP_FOLDER: String = "PODCAST_STARTUP_FOLDER"
+    // the home screen widget's own settings: the card's opacity and colours, and what it shows
+    const val PREF_WIDGET_OPACITY: String = "WIDGET_OPACITY"
+    const val PREF_WIDGET_THEME: String = "WIDGET_THEME"
+    const val PREF_WIDGET_PREVIOUS_NEXT: String = "WIDGET_PREVIOUS_NEXT"
+    const val PREF_WIDGET_FAVORITE: String = "WIDGET_FAVORITE"
+    const val PREF_WIDGET_SUBTITLE: String = "WIDGET_SUBTITLE"
 
     // default const values
     const val DEFAULT_SIZE_OF_METADATA_HISTORY: Int = 25

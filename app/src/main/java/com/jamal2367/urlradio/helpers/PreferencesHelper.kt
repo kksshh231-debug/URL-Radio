@@ -21,6 +21,8 @@ import androidx.core.content.edit
 import com.google.gson.Gson
 import com.jamal2367.urlradio.Keys
 import com.jamal2367.urlradio.recording.RecordingFormat
+import com.jamal2367.urlradio.widget.WidgetSettings
+import com.jamal2367.urlradio.widget.WidgetTheme
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -368,6 +370,68 @@ object PreferencesHelper {
     /* Loads the folder the podcast list opens with - every podcast unless one was fixed */
     fun loadPodcastStartupFolder(): String {
         return sharedPreferences.getString(Keys.PREF_PODCAST_STARTUP_FOLDER, String()) ?: String()
+    }
+
+
+    /*
+     * The home screen widget's settings.
+     *
+     * The widget is a launcher view and cannot hold a settings screen of its own, so the app's
+     * settings screen writes these five values and the widget reads them on every redraw - see
+     * widget/WidgetSettings and widget/RadioWidget.
+     */
+    fun loadWidgetSettings(): WidgetSettings = WidgetSettings.of(
+        opacityPercent = sharedPreferences.getInt(
+            Keys.PREF_WIDGET_OPACITY,
+            WidgetSettings.DEFAULT_OPACITY_PERCENT
+        ),
+        themeKey = sharedPreferences.getString(Keys.PREF_WIDGET_THEME, WidgetTheme.DARK.key),
+        showPreviousNext = sharedPreferences.getBoolean(Keys.PREF_WIDGET_PREVIOUS_NEXT, true),
+        showFavorite = sharedPreferences.getBoolean(Keys.PREF_WIDGET_FAVORITE, true),
+        showSubtitle = sharedPreferences.getBoolean(Keys.PREF_WIDGET_SUBTITLE, true),
+    )
+
+
+    /* Saves the card's opacity - 0..100, as the slider gives it */
+    fun saveWidgetOpacity(percent: Int) {
+        sharedPreferences.edit {
+            putInt(
+                Keys.PREF_WIDGET_OPACITY,
+                percent.coerceIn(WidgetSettings.MIN_OPACITY_PERCENT, WidgetSettings.MAX_OPACITY_PERCENT)
+            )
+        }
+    }
+
+
+    /* Saves the widget's colour theme, by its key */
+    fun saveWidgetTheme(themeKey: String) {
+        sharedPreferences.edit {
+            putString(Keys.PREF_WIDGET_THEME, WidgetTheme.fromKey(themeKey).key)
+        }
+    }
+
+
+    /* Saves whether the widget shows the previous / next buttons */
+    fun saveWidgetShowPreviousNext(shown: Boolean) {
+        sharedPreferences.edit {
+            putBoolean(Keys.PREF_WIDGET_PREVIOUS_NEXT, shown)
+        }
+    }
+
+
+    /* Saves whether the widget shows the favourite heart */
+    fun saveWidgetShowFavorite(shown: Boolean) {
+        sharedPreferences.edit {
+            putBoolean(Keys.PREF_WIDGET_FAVORITE, shown)
+        }
+    }
+
+
+    /* Saves whether the widget shows the current title under the name */
+    fun saveWidgetShowSubtitle(shown: Boolean) {
+        sharedPreferences.edit {
+            putBoolean(Keys.PREF_WIDGET_SUBTITLE, shown)
+        }
     }
 
 

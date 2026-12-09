@@ -1,59 +1,116 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home screen widget: logo, station, current title, play / stop. See RadioWidget. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+  Home screen widget: the app's mini player card, on the home screen.
+  Rounded card, the station's / podcast's picture on the left, the name and the current title
+  beside it, and the accent-coloured play / stop button on the right. The previous / next and
+  favourite buttons and the second line are switched on and off in the widget settings, and the
+  card's own opacity and colours are set there too - see RadioWidget and WidgetSettings.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:padding="10dp">
+    android:padding="4dp">
 
-    <ImageView
-        android:id="@+id/widget_logo"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
-        android:background="@drawable/widget_logo_background"
-        android:clipToOutline="true"
-        android:contentDescription="@null"
-        android:scaleType="centerCrop"
-        android:src="@drawable/ic_default_station_image_72dp" />
+    <!--
+      The card on its own, so its opacity changes without fading the text and buttons.
+      A FrameLayout rather than a plain View: a launcher view may only inflate the classes
+      Android lists for widgets, and an empty frame draws nothing but its background.
+    -->
+    <FrameLayout
+        android:id="@+id/widget_card"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_card_dark" />
 
     <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="8dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp">
 
-        <TextView
-            android:id="@+id/widget_station"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/widget_text"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+        <FrameLayout
+            android:layout_width="56dp"
+            android:layout_height="56dp">
 
-        <TextView
-            android:id="@+id/widget_title"
-            android:layout_width="match_parent"
+            <ImageView
+                android:id="@+id/widget_logo"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/widget_logo_background"
+                android:clipToOutline="true"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_default_station_image_72dp" />
+
+            <!-- the favourite heart sits on the picture's corner, where it costs no room -->
+            <ImageView
+                android:id="@+id/widget_favorite"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="bottom|end"
+                android:contentDescription="@string/descr_widget_favorite_button"
+                android:scaleType="center"
+                android:src="@drawable/ic_favorite_24dp" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/widget_text_secondary"
-            android:textSize="13sp" />
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_station"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/app_name"
+                android:textColor="@color/widget_text"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/widget_no_station"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/widget_previous"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:contentDescription="@string/descr_widget_previous_button"
+            android:scaleType="center"
+            android:src="@drawable/ic_chevron_left_24dp" />
+
+        <ImageView
+            android:id="@+id/widget_play"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:contentDescription="@string/descr_player_playback_button"
+            android:scaleType="center"
+            android:src="@drawable/ic_widget_play_24dp" />
+
+        <ImageView
+            android:id="@+id/widget_next"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:contentDescription="@string/descr_widget_next_button"
+            android:scaleType="center"
+            android:src="@drawable/ic_chevron_right_24dp" />
     </LinearLayout>
-
-    <ImageButton
-        android:id="@+id/widget_play"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
-        android:background="@drawable/widget_button_background"
-        android:contentDescription="@string/descr_player_playback_button"
-        android:scaleType="center"
-        android:src="@drawable/ic_widget_play_24dp" />
-</LinearLayout>
+</FrameLayout>

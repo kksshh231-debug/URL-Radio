@@ -150,6 +150,12 @@ data class AppState(
     /** The podcast and episode the player holds, for the player UI; null while a station plays. */
     val currentPodcast: Podcast?,
     val currentEpisode: PodcastEpisode?,
+    /** The home screen widget's settings, as the widget itself reads them. */
+    val widgetOpacity: Int,
+    val widgetTheme: String,
+    val widgetShowPreviousNext: Boolean,
+    val widgetShowFavorite: Boolean,
+    val widgetShowSubtitle: Boolean,
 )
 
 data class AppActions(
@@ -369,6 +375,11 @@ fun UrlRadioApp(
                 podcastFolders = state.podcastLibrary.folders,
                 editStations = state.editStationsEnabled,
                 editStreamUris = state.editStreamUrisEnabled,
+                widgetOpacity = state.widgetOpacity,
+                widgetTheme = state.widgetTheme,
+                widgetShowPreviousNext = state.widgetShowPreviousNext,
+                widgetShowFavorite = state.widgetShowFavorite,
+                widgetShowSubtitle = state.widgetShowSubtitle,
                 callbacks = actions.settings,
                 onOpenPodcastSearch = { showAddPodcast = true },
                 contentPadding = padding,
