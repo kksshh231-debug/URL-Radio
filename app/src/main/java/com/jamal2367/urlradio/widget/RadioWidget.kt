@@ -182,8 +182,9 @@ class RadioWidget : AppWidgetProvider() {
             drawPlayButton(views, context, colors, playback.isPlaying)
             views.setOnClickPendingIntent(R.id.widget_play, toggle(context, playback.isPlaying))
 
-            // a station can be stepped through and starred; a podcast episode is a single item
-            if (settings.showPreviousNext && !playback.isPodcast) {
+            // previous / next steps through stations, or through the podcast feed's episodes;
+            // the heart stars a station, and a subscription is not starred from a widget
+            if (settings.showPreviousNext) {
                 drawSteps(views, context, colors, playback.isPlaying)
             } else {
                 hideSteps(views)
