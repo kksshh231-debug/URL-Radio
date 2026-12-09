@@ -192,7 +192,10 @@ fun StationCard(
                 Text(
                     text = station.name,
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
+                    // A station name may use two lines, the same as a subscription's title:
+                    // long Korean station names ("[국내] KBS 1라디오 서울") were cut to one
+                    // line and lost the part that tells two stations apart.
+                    maxLines = 2,
                     // Clip would cut the last glyph in half; a name that does not fit ends
                     // in an ellipsis instead.
                     overflow = TextOverflow.Ellipsis,
