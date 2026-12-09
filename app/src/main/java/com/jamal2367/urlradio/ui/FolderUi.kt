@@ -60,13 +60,23 @@ import com.jamal2367.urlradio.ui.dialogs.WideDialogProperties
 const val FOLDER_FILTER_ALL: String = ""
 
 /**
+ * A chip's label with its count behind it, two spaces apart - the one format every chip in the
+ * row uses, folders and the fixed chips alike, so the numbers line up whichever chip they sit
+ * on. A count of zero is left off rather than printed as "0".
+ */
+fun folderChipLabel(label: String, count: Int): String =
+    if (count > 0) "$label  $count" else label
+
+/**
  * The chips above a list: everything, then one chip per folder. It scrolls sideways rather than
  * wrapping - the number of folders is up to the user, and a row that grows downwards would push
  * the list off the screen. Making a folder lives in the folder manager the button beside this
  * row opens, so the row ends with the last folder.
  *
- * [extraChips] is where a screen puts a chip of its own between "all" and the folders (the
- * station list's favourites); a long press on a folder chip asks to rename or delete it.
+ * [allCount] is how many entries the "all" chip stands for, printed beside its label the way a
+ * folder prints its own; [extraChips] is where a screen puts a chip of its own between "all"
+ * and the folders (the station list's favourites); a long press on a folder chip asks to rename
+ * or delete it.
  */
 @Composable
 fun FolderChipRow(
@@ -78,6 +88,7 @@ fun FolderChipRow(
     onSelectFilter: (String) -> Unit,
     onFolderLongPress: (Folder) -> Unit,
     modifier: Modifier = Modifier,
+    allCount: Int = 0,
     extraChips: (@Composable RowScope.() -> Unit)? = null,
 ) {
     Row(
@@ -86,7 +97,7 @@ fun FolderChipRow(
         modifier = modifier.horizontalScroll(rememberScrollState()),
     ) {
         FolderChip(
-            label = allLabel,
+            label = folderChipLabel(allLabel, allCount),
             selected = selectedFilter == FOLDER_FILTER_ALL,
             onClick = { onSelectFilter(FOLDER_FILTER_ALL) },
             accentColor = accentColor,
@@ -95,7 +106,7 @@ fun FolderChipRow(
         folders.forEach { folder ->
             val count: Int = counts[folder.uuid] ?: 0
             FolderChip(
-                label = if (count > 0) "${folder.name}  $count" else folder.name,
+                label = folderChipLabel(folder.name, count),
                 selected = selectedFilter == folder.uuid,
                 onClick = { onSelectFilter(folder.uuid) },
                 onLongClick = { onFolderLongPress(folder) },

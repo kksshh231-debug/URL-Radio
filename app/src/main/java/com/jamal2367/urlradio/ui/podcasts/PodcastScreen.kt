@@ -97,6 +97,7 @@ import com.jamal2367.urlradio.ui.FOLDER_FILTER_ALL
 import com.jamal2367.urlradio.ui.StartupFolder
 import com.jamal2367.urlradio.ui.FolderChip
 import com.jamal2367.urlradio.ui.FolderChipRow
+import com.jamal2367.urlradio.ui.folderChipLabel
 import com.jamal2367.urlradio.ui.FolderNameDialog
 import com.jamal2367.urlradio.ui.FolderPickerDialog
 import com.jamal2367.urlradio.ui.HeaderCircleButton
@@ -247,11 +248,15 @@ fun PodcastLibraryScreen(
                             onSelectFilter = onFolderFilterChange,
                             onFolderLongPress = { folderToEdit = it },
                             modifier = Modifier.weight(1f),
+                            allCount = podcasts.size,
                         ) {
                             // The same chip the station list puts between "all" and the
                             // folders, in the same place and the same colour.
                             FolderChip(
-                                label = stringResource(R.string.tab_stations_favorites),
+                                label = folderChipLabel(
+                                    stringResource(R.string.tab_stations_favorites),
+                                    favoritePodcasts.size,
+                                ),
                                 selected = folderFilter == PODCAST_FILTER_FAVORITES,
                                 onClick = { onFolderFilterChange(PODCAST_FILTER_FAVORITES) },
                                 accentColor = MaterialTheme.colorScheme.primary,

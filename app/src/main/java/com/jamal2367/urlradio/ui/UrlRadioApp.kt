@@ -744,6 +744,9 @@ private fun StationsPane(
     val folderSizes: Map<String, Int> = remember(state.stations) {
         state.stations.groupingBy { it.folderId }.eachCount()
     }
+    // The numbers on the row's two fixed chips: everything the list holds, and how much of it
+    // is starred - the folders carry their own counts in the same shape.
+    val favoriteCount: Int = remember(state.stations) { state.stations.count { it.starred } }
     var showFolderManager by remember { mutableStateOf(false) }
     var pendingFolderDelete by remember { mutableStateOf<Folder?>(null) }
     // The station whose folder is being picked from its "⋮" menu. Holds the station itself
@@ -814,9 +817,10 @@ private fun StationsPane(
                             onSelectFilter = onFilterChange,
                             onFolderLongPress = { folderToEdit = it },
                             modifier = Modifier.weight(1f),
+                            allCount = state.stations.size,
                         ) {
                             FolderChip(
-                                label = stringResource(R.string.tab_stations_favorites),
+                                label = folderChipLabel(stringResource(R.string.tab_stations_favorites), favoriteCount),
                                 selected = filter == LIST_FILTER_FAVORITES,
                                 onClick = { onFilterChange(LIST_FILTER_FAVORITES) },
                                 accentColor = accentColor,
