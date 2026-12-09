@@ -83,6 +83,9 @@ class RadioWidget : AppWidgetProvider() {
 
         private const val PLAY_BUTTON_DP = 46
         private const val STEP_BUTTON_DP = 34
+
+        /* The arrows sit inside their touch square at the play button's own icon size */
+        private const val STEP_ICON_FILL = 0.7f
         private const val HEART_DP = 24
 
         /* An unstarred heart is drawn faint, so a starred one stands out against it */
@@ -261,11 +264,11 @@ class RadioWidget : AppWidgetProvider() {
             views.setViewVisibility(R.id.widget_next, View.VISIBLE)
             views.setImageViewBitmap(
                 R.id.widget_previous,
-                WidgetImages.icon(context, R.drawable.ic_chevron_left_24dp, colors.subtitle, STEP_BUTTON_DP)
+                WidgetImages.icon(context, R.drawable.ic_chevron_left_24dp, colors.subtitle, STEP_BUTTON_DP, STEP_ICON_FILL)
             )
             views.setImageViewBitmap(
                 R.id.widget_next,
-                WidgetImages.icon(context, R.drawable.ic_chevron_right_24dp, colors.subtitle, STEP_BUTTON_DP)
+                WidgetImages.icon(context, R.drawable.ic_chevron_right_24dp, colors.subtitle, STEP_BUTTON_DP, STEP_ICON_FILL)
             )
             views.setOnClickPendingIntent(
                 R.id.widget_previous,

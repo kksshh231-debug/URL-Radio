@@ -66,11 +66,11 @@ object WidgetImages {
     }
 
 
-    /* A lone icon (previous, next, heart) on a transparent square */
-    fun icon(context: Context, iconRes: Int, color: Int, sizeDp: Int): Bitmap {
+    /* A lone icon (previous, next, heart) on a transparent square; fill leaves room around it */
+    fun icon(context: Context, iconRes: Int, color: Int, sizeDp: Int, fill: Float = 1f): Bitmap {
         val size: Int = px(context, sizeDp)
         val bitmap: Bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        drawIcon(context, Canvas(bitmap), iconRes, color, size, 1f)
+        drawIcon(context, Canvas(bitmap), iconRes, color, size, fill)
         return bitmap
     }
 
