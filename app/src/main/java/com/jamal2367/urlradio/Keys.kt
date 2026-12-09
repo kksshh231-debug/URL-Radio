@@ -105,6 +105,10 @@ object Keys {
     const val PREF_RECORDING_BITRATE: String = "RECORDING_BITRATE"
     const val PREF_EDIT_STATIONS: String = "EDIT_STATIONS"
     const val PREF_EDIT_STREAMS_URIS: String = "EDIT_STREAMS_URIS"
+    // the folder each tab opens with, stored as the filter value it stands for: empty for
+    // everything, "@favorites", or a folder uuid
+    const val PREF_RADIO_STARTUP_FOLDER: String = "RADIO_STARTUP_FOLDER"
+    const val PREF_PODCAST_STARTUP_FOLDER: String = "PODCAST_STARTUP_FOLDER"
 
     // default const values
     const val DEFAULT_SIZE_OF_METADATA_HISTORY: Int = 25

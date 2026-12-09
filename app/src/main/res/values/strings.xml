@@ -214,6 +214,13 @@
     <string name="pref_podcast_list_search_title">Search In Podcast List</string>
     <string name="pref_podcast_list_search_summary_enabled">A search field above your podcasts filters them by name and author.</string>
     <string name="pref_podcast_list_search_summary_disabled">No search field above your podcasts.</string>
+    <string name="pref_startup_folder_title">Startup folder</string>
+    <string name="pref_startup_folder_summary">The list opens on: %1$s</string>
+    <string name="pref_startup_folder_option_all_stations_summary">Start with every station, in no folder in particular.</string>
+    <string name="pref_startup_folder_option_all_podcasts_summary">Start with every podcast, in no folder in particular.</string>
+    <string name="pref_startup_folder_option_favorites_summary">Start with the stations you starred.</string>
+    <string name="pref_startup_folder_option_favorite_podcasts_summary">Start with the podcasts you starred.</string>
+    <string name="pref_startup_folder_option_folder_summary">Start with this folder.</string>
     <plurals name="stations_added">
         <item quantity="one">%1$d station added</item>
         <item quantity="other">%1$d stations added</item>

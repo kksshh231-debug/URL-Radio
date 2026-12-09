@@ -181,6 +181,13 @@
     <string name="pref_podcast_list_search_title">팟캐스트 목록 검색</string>
     <string name="pref_podcast_list_search_summary_enabled">팟캐스트 목록 위의 검색창이 이름과 진행자로 필터링합니다.</string>
     <string name="pref_podcast_list_search_summary_disabled">팟캐스트 목록 위에 검색창이 없습니다.</string>
+    <string name="pref_startup_folder_title">시작 폴더 고정</string>
+    <string name="pref_startup_folder_summary">앱을 열면 이 목록으로 시작합니다: %1$s</string>
+    <string name="pref_startup_folder_option_all_stations_summary">폴더를 고르지 않고 모든 방송국으로 시작합니다.</string>
+    <string name="pref_startup_folder_option_all_podcasts_summary">폴더를 고르지 않고 모든 팟캐스트로 시작합니다.</string>
+    <string name="pref_startup_folder_option_favorites_summary">즐겨찾기한 방송국만 모아서 시작합니다.</string>
+    <string name="pref_startup_folder_option_favorite_podcasts_summary">즐겨찾기한 팟캐스트만 모아서 시작합니다.</string>
+    <string name="pref_startup_folder_option_folder_summary">이 폴더를 열어 놓고 시작합니다.</string>
     <plurals name="dialog_station_picker_clicks">
         <item quantity="other">클릭 %1$s회 (24시간)</item>
     </plurals>

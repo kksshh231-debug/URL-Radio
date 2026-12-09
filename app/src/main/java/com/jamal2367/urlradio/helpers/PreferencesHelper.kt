@@ -337,6 +337,40 @@ object PreferencesHelper {
     }
 
 
+    /*
+     * Saves the folder the radio list opens with.
+     *
+     * The value is the filter the list itself uses: empty for every station, "@favorites"
+     * for the starred ones, or the uuid of one folder. Whether that folder is still there is
+     * decided when the list is opened (see StartupFolder), not here.
+     */
+    fun saveRadioStartupFolder(filter: String) {
+        sharedPreferences.edit {
+            putString(Keys.PREF_RADIO_STARTUP_FOLDER, filter)
+        }
+    }
+
+
+    /* Loads the folder the radio list opens with - every station unless one was fixed */
+    fun loadRadioStartupFolder(): String {
+        return sharedPreferences.getString(Keys.PREF_RADIO_STARTUP_FOLDER, String()) ?: String()
+    }
+
+
+    /* Saves the folder the podcast list opens with - the same values as the radio's */
+    fun savePodcastStartupFolder(filter: String) {
+        sharedPreferences.edit {
+            putString(Keys.PREF_PODCAST_STARTUP_FOLDER, filter)
+        }
+    }
+
+
+    /* Loads the folder the podcast list opens with - every podcast unless one was fixed */
+    fun loadPodcastStartupFolder(): String {
+        return sharedPreferences.getString(Keys.PREF_PODCAST_STARTUP_FOLDER, String()) ?: String()
+    }
+
+
     /* Saves value of the option: Recording Format */
     fun saveRecordingFormat(format: RecordingFormat) {
         sharedPreferences.edit {

@@ -94,6 +94,7 @@ import com.jamal2367.urlradio.podcast.PodcastProgressRules
 import com.jamal2367.urlradio.ui.AppHeader
 import com.jamal2367.urlradio.ui.AppHeaderSpec
 import com.jamal2367.urlradio.ui.FOLDER_FILTER_ALL
+import com.jamal2367.urlradio.ui.StartupFolder
 import com.jamal2367.urlradio.ui.FolderChip
 import com.jamal2367.urlradio.ui.FolderChipRow
 import com.jamal2367.urlradio.ui.FolderNameDialog
@@ -136,7 +137,7 @@ data class PodcastNowPlaying(
 
 /** The filter value that means "only the starred subscriptions" - the station list's own
  * favourites value, so the same chip picks the same kind of list on either screen. */
-const val PODCAST_FILTER_FAVORITES: String = "@favorites"
+const val PODCAST_FILTER_FAVORITES: String = StartupFolder.FAVORITES
 
 /* ---- library ---- */
 

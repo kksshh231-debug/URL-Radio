@@ -104,7 +104,7 @@ import kotlin.time.Duration.Companion.milliseconds
 enum class AppScreen { Stations, Podcasts, Settings }
 
 /** The station list shows every station, only the favourites, or one folder. */
-private const val LIST_FILTER_FAVORITES: String = "@favorites"
+private const val LIST_FILTER_FAVORITES: String = StartupFolder.FAVORITES
 
 /**
  * Rotation recreates the activity (see the note on the manifest's activity entry), so the
@@ -136,6 +136,10 @@ data class AppState(
     val stationSearchEnabled: Boolean,
     /** The setting that puts a search field above the podcast list, as the station one does. */
     val podcastSearchEnabled: Boolean,
+    /** The folder the radio list opens with: empty for everything, "@favorites", or a uuid. */
+    val radioStartupFolder: String,
+    /** The same for the podcast list. */
+    val podcastStartupFolder: String,
     val podcastLibrary: PodcastLibrary,
     /** Whether podcasts.json has been read once - until then the library's empty state waits. */
     val podcastLibraryLoaded: Boolean,
@@ -222,6 +226,48 @@ fun UrlRadioApp(
     var listFilter by rememberSaveable { mutableStateOf(FOLDER_FILTER_ALL) }
     // The same for the podcast list: everything, or one folder (by uuid).
     var podcastFolder by rememberSaveable { mutableStateOf(FOLDER_FILTER_ALL) }
+    // Both lists are read off the UI thread, so their folders are not there on the first
+    // frame. Each tab's fixed startup folder is therefore applied once, as soon as the list it
+    // belongs to has been read, and only then - after that the chips are the user's own.
+    var radioStartupApplied by rememberSaveable { mutableStateOf(false) }
+    var podcastStartupApplied by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(state.folders, state.radioStartupFolder) {
+        if (radioStartupApplied) return@LaunchedEffect
+        val resolved = StartupFolder.resolve(
+            state.radioStartupFolder,
+            state.folders.map { it.uuid },
+        )
+        // A folder still on its way from storage leaves this waiting. One that was deleted
+        // never turns up: the list has already fallen back to everything, which is the
+        // answer wanted there too.
+        if (resolved != state.radioStartupFolder) return@LaunchedEffect
+        listFilter = resolved
+        radioStartupApplied = true
+    }
+
+    LaunchedEffect(state.podcastLibrary.folders, state.podcastStartupFolder, state.podcastLibraryLoaded) {
+        if (podcastStartupApplied) return@LaunchedEffect
+        val resolved = StartupFolder.resolve(
+            state.podcastStartupFolder,
+            state.podcastLibrary.folders.map { it.uuid },
+        )
+        if (resolved != state.podcastStartupFolder) return@LaunchedEffect
+        podcastFolder = resolved
+        podcastStartupApplied = true
+    }
+
+    // A tap on a chip is the user's own choice of view, so the startup folder stops applying
+    // from then on - it belongs to the start of the app, not to a list being read afterwards.
+    fun selectRadioFilter(value: String) {
+        listFilter = value
+        radioStartupApplied = true
+    }
+
+    fun selectPodcastFolder(value: String) {
+        podcastFolder = value
+        podcastStartupApplied = true
+    }
     // The add dialog belongs to the podcast screen's + button and to the settings entry that
     // opens it alike, so it is held here rather than inside either one of them.
     var showAddPodcast by rememberSaveable { mutableStateOf(false) }
@@ -317,6 +363,10 @@ fun UrlRadioApp(
                 recordingBitrate = state.recordingBitrate,
                 stationSearchEnabled = state.stationSearchEnabled,
                 podcastSearchEnabled = state.podcastSearchEnabled,
+                radioStartupFolder = state.radioStartupFolder,
+                radioFolders = state.folders,
+                podcastStartupFolder = state.podcastStartupFolder,
+                podcastFolders = state.podcastLibrary.folders,
                 editStations = state.editStationsEnabled,
                 editStreamUris = state.editStreamUrisEnabled,
                 callbacks = actions.settings,
@@ -343,14 +393,14 @@ fun UrlRadioApp(
                         actions = actions,
                         screen = screen,
                         filter = listFilter,
-                        onFilterChange = { listFilter = it },
+                        onFilterChange = { selectRadioFilter(it) },
                         query = stationQuery,
                         onQueryChange = { stationQuery = it },
                         podcastUuid = podcastUuid,
                         onOpenPodcast = { podcastUuid = it },
                         onClosePodcast = { podcastUuid = "" },
                         podcastFolder = podcastFolder,
-                        onPodcastFolderChange = { podcastFolder = it },
+                        onPodcastFolderChange = { selectPodcastFolder(it) },
                         podcastQuery = podcastQuery,
                         onPodcastQueryChange = { podcastQuery = it },
                         onAddPodcast = { showAddPodcast = true },
@@ -427,14 +477,14 @@ fun UrlRadioApp(
                         actions = actions,
                         screen = screen,
                         filter = listFilter,
-                        onFilterChange = { listFilter = it },
+                        onFilterChange = { selectRadioFilter(it) },
                         query = stationQuery,
                         onQueryChange = { stationQuery = it },
                         podcastUuid = podcastUuid,
                         onOpenPodcast = { podcastUuid = it },
                         onClosePodcast = { podcastUuid = "" },
                         podcastFolder = podcastFolder,
-                        onPodcastFolderChange = { podcastFolder = it },
+                        onPodcastFolderChange = { selectPodcastFolder(it) },
                         podcastQuery = podcastQuery,
                         onPodcastQueryChange = { podcastQuery = it },
                         onAddPodcast = { showAddPodcast = true },

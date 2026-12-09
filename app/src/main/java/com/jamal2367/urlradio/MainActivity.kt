@@ -116,6 +116,10 @@ class MainActivity : ComponentActivity() {
         }
     private var stationSearchEnabled by mutableStateOf(PreferencesHelper.loadStationSearchEnabled())
     private var podcastSearchEnabled by mutableStateOf(PreferencesHelper.loadPodcastListSearchEnabled())
+    // What each list opens with. Kept here as well as in the preferences so the settings row
+    // says what was just picked without waiting for the app to be restarted.
+    private var radioStartupFolder by mutableStateOf(PreferencesHelper.loadRadioStartupFolder())
+    private var podcastStartupFolder by mutableStateOf(PreferencesHelper.loadPodcastStartupFolder())
 
     private var imageTargetStationUuid: String = ""
     private var stationsViewModelRef: StationsViewModel? = null
@@ -423,6 +427,8 @@ class MainActivity : ComponentActivity() {
                     recordingBitrate = recordingBitrate,
                     stationSearchEnabled = stationSearchEnabled,
                     podcastSearchEnabled = podcastSearchEnabled,
+                    radioStartupFolder = radioStartupFolder,
+                    podcastStartupFolder = podcastStartupFolder,
                     podcastLibrary = podcastLibrary,
                     podcastLibraryLoaded = podcastLibraryLoaded,
                     podcastProgress = podcastProgress,
@@ -549,6 +555,14 @@ class MainActivity : ComponentActivity() {
                         onPodcastSearchChanged = {
                             podcastSearchEnabled = it
                             PreferencesHelper.savePodcastListSearchEnabled(it)
+                        },
+                        onRadioStartupFolderChanged = {
+                            radioStartupFolder = it
+                            PreferencesHelper.saveRadioStartupFolder(it)
+                        },
+                        onPodcastStartupFolderChanged = {
+                            podcastStartupFolder = it
+                            PreferencesHelper.savePodcastStartupFolder(it)
                         },
                         onRecordingBitrateChanged = {
                             recordingBitrate = it

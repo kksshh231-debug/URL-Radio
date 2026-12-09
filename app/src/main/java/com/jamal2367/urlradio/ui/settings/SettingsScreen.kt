@@ -54,7 +54,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.jamal2367.urlradio.Keys
 import com.jamal2367.urlradio.R
+import com.jamal2367.urlradio.core.Folder
 import com.jamal2367.urlradio.recording.RecordingFormat
+import com.jamal2367.urlradio.ui.FOLDER_FILTER_ALL
+import com.jamal2367.urlradio.ui.StartupFolder
 import com.jamal2367.urlradio.ui.dialogs.ConfirmDialog
 import com.jamal2367.urlradio.ui.dialogs.WideDialogModifier
 import com.jamal2367.urlradio.ui.dialogs.WideDialogProperties
@@ -81,6 +84,10 @@ data class SettingsCallbacks(
     val onRecordingBitrateChanged: (Int) -> Unit,
     val onStationSearchChanged: (Boolean) -> Unit,
     val onPodcastSearchChanged: (Boolean) -> Unit,
+    /** The folder the radio list opens with: everything, the favourites, or one folder. */
+    val onRadioStartupFolderChanged: (String) -> Unit,
+    /** The same for the podcast list. */
+    val onPodcastStartupFolderChanged: (String) -> Unit,
     val onEditStationsChanged: (Boolean) -> Unit,
     val onEditStreamUrisChanged: (Boolean) -> Unit,
     val onOpenUrl: (String) -> Unit,
@@ -97,6 +104,11 @@ fun SettingsScreen(
     recordingBitrate: Int,
     stationSearchEnabled: Boolean,
     podcastSearchEnabled: Boolean,
+    /** What the radio list opens with, as stored - resolved against [radioFolders] here. */
+    radioStartupFolder: String,
+    radioFolders: List<Folder>,
+    podcastStartupFolder: String,
+    podcastFolders: List<Folder>,
     editStations: Boolean,
     editStreamUris: Boolean,
     callbacks: SettingsCallbacks,
@@ -106,6 +118,8 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     var showThemeDialog by remember { mutableStateOf(false) }
+    var showRadioStartupFolderDialog by remember { mutableStateOf(false) }
+    var showPodcastStartupFolderDialog by remember { mutableStateOf(false) }
     var showExportFormatDialog by remember { mutableStateOf(false) }
     var showRemoveAllDialog by remember { mutableStateOf(false) }
     var showRemoveAllPodcastsDialog by remember { mutableStateOf(false) }
@@ -176,6 +190,18 @@ fun SettingsScreen(
         item { CategoryHeader(stringResource(R.string.pref_section_radio_title)) }
         item {
             SettingsGroup {
+                // The list view this tab opens with - above the entries that add to the list,
+                // because it is about how the list is shown rather than about its contents.
+                SettingsRow(
+                    title = stringResource(R.string.pref_startup_folder_title),
+                    summary = startupFolderSummary(
+                        stored = radioStartupFolder,
+                        folders = radioFolders,
+                        allLabel = stringResource(R.string.tab_stations_all),
+                    ),
+                    icon = R.drawable.ic_folder_24dp,
+                    onClick = { showRadioStartupFolderDialog = true },
+                )
                 SettingsRow(
                     title = stringResource(R.string.pref_find_station_title),
                     summary = stringResource(R.string.pref_find_station_summary),
@@ -222,6 +248,17 @@ fun SettingsScreen(
         item { CategoryHeader(stringResource(R.string.pref_section_podcast_title)) }
         item {
             SettingsGroup {
+                // The same entry as the radio section's, in the same place.
+                SettingsRow(
+                    title = stringResource(R.string.pref_startup_folder_title),
+                    summary = startupFolderSummary(
+                        stored = podcastStartupFolder,
+                        folders = podcastFolders,
+                        allLabel = stringResource(R.string.folder_all_podcasts),
+                    ),
+                    icon = R.drawable.ic_folder_24dp,
+                    onClick = { showPodcastStartupFolderDialog = true },
+                )
                 // The same three ways in the podcast screen has: by name, by a whole OPML
                 // list, and the refresh that reaches every subscription.
                 SettingsRow(
@@ -397,6 +434,48 @@ fun SettingsScreen(
             current = themeSelection,
             onSelect = callbacks.onThemeSelected,
             onDismiss = { showThemeDialog = false },
+        )
+    }
+
+    if (showRadioStartupFolderDialog) {
+        ChoiceDialog(
+            title = stringResource(R.string.pref_startup_folder_title),
+            icon = R.drawable.ic_folder_24dp,
+            options = startupFolderOptions(
+                folders = radioFolders,
+                allLabel = stringResource(R.string.tab_stations_all),
+                allSummary = stringResource(R.string.pref_startup_folder_option_all_stations_summary),
+                favoritesSummary = stringResource(R.string.pref_startup_folder_option_favorites_summary),
+                allIcon = R.drawable.ic_radio_24dp,
+            ),
+            // A folder that has since been deleted shows the fallback as selected, which is
+            // what the list itself opens with.
+            selected = StartupFolder.resolve(radioStartupFolder, radioFolders.map { it.uuid }),
+            onSelect = { value ->
+                showRadioStartupFolderDialog = false
+                callbacks.onRadioStartupFolderChanged(value)
+            },
+            onDismiss = { showRadioStartupFolderDialog = false },
+        )
+    }
+
+    if (showPodcastStartupFolderDialog) {
+        ChoiceDialog(
+            title = stringResource(R.string.pref_startup_folder_title),
+            icon = R.drawable.ic_folder_24dp,
+            options = startupFolderOptions(
+                folders = podcastFolders,
+                allLabel = stringResource(R.string.folder_all_podcasts),
+                allSummary = stringResource(R.string.pref_startup_folder_option_all_podcasts_summary),
+                favoritesSummary = stringResource(R.string.pref_startup_folder_option_favorite_podcasts_summary),
+                allIcon = R.drawable.ic_podcast_24dp,
+            ),
+            selected = StartupFolder.resolve(podcastStartupFolder, podcastFolders.map { it.uuid }),
+            onSelect = { value ->
+                showPodcastStartupFolderDialog = false
+                callbacks.onPodcastStartupFolderChanged(value)
+            },
+            onDismiss = { showPodcastStartupFolderDialog = false },
         )
     }
 
@@ -644,6 +723,53 @@ private fun recordingFormatLabel(format: RecordingFormat): String = stringResour
         RecordingFormat.WAV -> R.string.pref_recording_format_wav
     }
 )
+
+/* "The list opens on 즐겨찾기" - a stored folder that has since been deleted says everything,
+ * which is the view the list falls back to on its own. */
+@Composable
+private fun startupFolderSummary(stored: String, folders: List<Folder>, allLabel: String): String {
+    val resolved: String = StartupFolder.resolve(stored, folders.map { it.uuid })
+    val name: String = when (resolved) {
+        StartupFolder.FAVORITES -> stringResource(R.string.tab_stations_favorites)
+        FOLDER_FILTER_ALL -> allLabel
+        else -> folders.firstOrNull { it.uuid == resolved }?.name ?: allLabel
+    }
+    return stringResource(R.string.pref_startup_folder_summary, name)
+}
+
+/* Everything, the favourites, then one entry per folder - the same three answers for both
+ * lists, which is why both dialogs are built here rather than twice below. */
+@Composable
+private fun startupFolderOptions(
+    folders: List<Folder>,
+    allLabel: String,
+    allSummary: String,
+    favoritesSummary: String,
+    allIcon: Int,
+): List<ThemeOption> {
+    val favoritesLabel: String = stringResource(R.string.tab_stations_favorites)
+    val folderSummary: String = stringResource(R.string.pref_startup_folder_option_folder_summary)
+    val options = mutableListOf(
+        ThemeOption(value = FOLDER_FILTER_ALL, label = allLabel, summary = allSummary, icon = allIcon),
+        ThemeOption(
+            value = StartupFolder.FAVORITES,
+            label = favoritesLabel,
+            summary = favoritesSummary,
+            icon = R.drawable.ic_favorite_24dp,
+        ),
+    )
+    for (folder in folders) {
+        options.add(
+            ThemeOption(
+                value = folder.uuid,
+                label = folder.name,
+                summary = folderSummary,
+                icon = R.drawable.ic_folder_24dp,
+            )
+        )
+    }
+    return options
+}
 
 /* A list of options to pick one from; picking closes the dialog. */
 @Composable
