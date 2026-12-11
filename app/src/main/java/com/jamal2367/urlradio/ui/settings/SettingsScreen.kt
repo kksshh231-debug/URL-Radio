@@ -304,14 +304,6 @@ fun SettingsScreen(
                     icon = R.drawable.ic_remove_circle_24dp,
                     onClick = { showRemoveAllDialog = true },
                 )
-                // Directly under the radio's own wipe, as the same action for the other list:
-                // both empty everything they hold after one confirmation.
-                SettingsRow(
-                    title = stringResource(R.string.pref_remove_all_podcasts_title),
-                    summary = stringResource(R.string.pref_remove_all_podcasts_summary),
-                    icon = R.drawable.ic_remove_circle_24dp,
-                    onClick = { showRemoveAllPodcastsDialog = true },
-                )
             }
         }
 
@@ -348,6 +340,14 @@ fun SettingsScreen(
                     summary = stringResource(R.string.pref_podcast_refresh_all_summary),
                     icon = R.drawable.ic_refresh_24dp,
                     onClick = callbacks.onRefreshAllPodcasts,
+                )
+                // Last in the podcast section, as the counterpart of the radio section's
+                // wipe: it empties everything the podcast list holds after one confirmation.
+                SettingsRow(
+                    title = stringResource(R.string.pref_remove_all_podcasts_title),
+                    summary = stringResource(R.string.pref_remove_all_podcasts_summary),
+                    icon = R.drawable.ic_remove_circle_24dp,
+                    onClick = { showRemoveAllPodcastsDialog = true },
                 )
             }
         }
